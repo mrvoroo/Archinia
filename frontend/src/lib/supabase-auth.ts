@@ -102,13 +102,18 @@ export async function signOut(): Promise<void> {
 }
 
 export function subscribeToAuth(callback: (user: AuthUser | null) => void): () => void {
-  if (hasFirebase) {
-    const firebaseAuth = require('@/lib/firebase-auth');
-    return firebaseAuth.subscribeToAuth(callback);
+  if (!hasFirebase) {
+    const user = getStoredLocalUser();
+    callback(user);
+    return () => {};
   }
-  const user = getStoredLocalUser();
-  callback(user);
-  return () => {};
+  let unsub: (() => void) | null = null;
+  void import('@/lib/firebase-auth').then((m) => {
+    unsub = m.subscribeToAuth(callback);
+  });
+  return () => {
+    unsub?.();
+  };
 }
 
 export async function getCurrentAuthUser(): Promise<AuthUser | null> {

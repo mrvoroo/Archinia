@@ -133,7 +133,7 @@ export async function createProject(userId: string, data: Partial<ProjectDoc>): 
   payload.updatedAt = serverTimestamp();
   payload.videoUrls = [];
   await setDoc(ref, payload);
-  const { videoUrls, createdAt, updatedAt, ...rest } = payload;
+  const { videoUrls: _v, createdAt: _c, updatedAt: _u, ...rest } = payload;
   return { ...rest, id: ref.id } as ProjectDoc & { id: string };
 }
 

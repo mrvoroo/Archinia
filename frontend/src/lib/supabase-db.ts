@@ -188,7 +188,7 @@ export async function getProjectsByUser(
   return store.projects
     .filter((p) => p.userId === userId)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map(({ images, videoUrls, ...rest }) => rest);
+    .map(({ images: _img, videoUrls: _vu, ...rest }) => rest);
 }
 
 export async function getProject(
@@ -221,7 +221,7 @@ export async function createProject(
   } as StoredProject;
   store.projects.push(project);
   setLocalStore(store);
-  const { images, videoUrls, ...rest } = project;
+  const { images: _img, videoUrls: _vu, ...rest } = project;
   return rest as ProjectDoc & { id: string };
 }
 
@@ -235,7 +235,7 @@ export async function updateProject(
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
   const existing = store.projects[idx];
-  const { images, videoUrls, ...rest } = existing;
+  const { images, videoUrls } = existing;
   store.projects[idx] = { ...existing, ...data, id: projectId, userId, images, videoUrls };
   setLocalStore(store);
 }
