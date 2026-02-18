@@ -1,0 +1,375 @@
+'use client';
+
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  addDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
+import { getFirestoreDb } from '@/lib/firebase';
+import type {
+  ProfileDoc,
+  ProjectDoc,
+  ProjectImageDoc,
+  ProjectVideoRow,
+} from './supabase-db';
+
+function db() {
+  const d = getFirestoreDb();
+  if (!d) throw new Error('Firestore is not configured');
+  return d;
+}
+
+function nextId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 11);
+}
+
+/** Firestore does not accept undefined; remove such keys. */
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+// ——— Profile ———
+export async function getProfile(userId: string): Promise<(ProfileDoc & { id: string }) | null> {
+  const snap = await getDoc(doc(db(), 'profiles', userId));
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  const createdAt = data.createdAt?.toDate?.();
+  const updatedAt = data.updatedAt?.toDate?.();
+  return {
+    id: snap.id,
+    ...data,
+    createdAt: createdAt ? createdAt.toISOString() : null,
+    updatedAt: updatedAt ? updatedAt.toISOString() : null,
+  } as ProfileDoc & { id: string };
+}
+
+export async function setProfile(userId: string, data: Partial<ProfileDoc>): Promise<void> {
+  const ref = doc(db(), 'profiles', userId);
+  const snap = await getDoc(ref);
+  const payload = stripUndefined({ ...data, updatedAt: serverTimestamp() });
+  if (!snap.exists()) {
+    (payload as Record<string, unknown>).createdAt = serverTimestamp();
+    await setDoc(ref, payload);
+  } else {
+    await updateDoc(ref, payload);
+  }
+}
+
+// ——— Users (username only) ———
+export async function updateUserUsername(userId: string, username: string | null): Promise<void> {
+  await updateDoc(doc(db(), 'users', userId), {
+    username: username ?? null,
+    usernameLower: username ? username.trim().toLowerCase() : null,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+// ——— Projects ———
+function projectToStore(data: Record<string, unknown>, id: string): ProjectDoc & { id: string } {
+  const createdAt = (data.createdAt as { toDate?: () => Date })?.toDate?.();
+  const updatedAt = (data.updatedAt as { toDate?: () => Date })?.toDate?.();
+  const { createdAt: _, updatedAt: __, ...rest } = data;
+  return {
+    ...rest,
+    id,
+    createdAt: createdAt ? createdAt.toISOString() : null,
+    updatedAt: updatedAt ? updatedAt.toISOString() : null,
+  } as ProjectDoc & { id: string };
+}
+
+export async function getProjectsByUser(userId: string): Promise<(ProjectDoc & { id: string })[]> {
+  const q = query(
+    collection(db(), 'projects'),
+    where('userId', '==', userId)
+  );
+  const snap = await getDocs(q);
+  const list = snap.docs.map((d) => projectToStore(d.data(), d.id));
+  list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  return list;
+}
+
+export async function getProject(projectId: string, userId?: string): Promise<(ProjectDoc & { id: string }) | null> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (userId != null && data.userId !== userId) return null;
+  const project = projectToStore(data, snap.id);
+  const images = await getProjectImages(projectId);
+  const videos = (data.videoUrls as ProjectVideoRow[]) ?? [];
+  return { ...project, images, videoUrls: videos };
+}
+
+export async function createProject(userId: string, data: Partial<ProjectDoc>): Promise<ProjectDoc & { id: string }> {
+  const projectsRef = collection(db(), 'projects');
+  const q = query(collection(db(), 'projects'), where('userId', '==', userId));
+  const existing = await getDocs(q);
+  const sortOrder = existing.size;
+  const ref = doc(projectsRef, nextId());
+  const payload = stripUndefined({
+    userId,
+    sortOrder,
+    videoUrls: [],
+    ...data,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }) as Record<string, unknown>;
+  payload.createdAt = serverTimestamp();
+  payload.updatedAt = serverTimestamp();
+  payload.videoUrls = [];
+  await setDoc(ref, payload);
+  const { videoUrls, createdAt, updatedAt, ...rest } = payload;
+  return { ...rest, id: ref.id } as ProjectDoc & { id: string };
+}
+
+export async function updateProject(projectId: string, userId: string, data: Partial<ProjectDoc>): Promise<void> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data()?.userId !== userId) return;
+  const current = snap.data();
+  const videoUrls = current?.videoUrls ?? [];
+  const payload = stripUndefined({
+    ...data,
+    updatedAt: serverTimestamp(),
+  }) as Record<string, unknown>;
+  payload.updatedAt = serverTimestamp();
+  payload.videoUrls = data.videoUrls !== undefined ? data.videoUrls : videoUrls;
+  await updateDoc(ref, payload);
+}
+
+export async function deleteProject(projectId: string, userId: string): Promise<void> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data()?.userId !== userId) return;
+  const imagesSnap = await getDocs(collection(db(), 'projects', projectId, 'images'));
+  const batch = writeBatch(db());
+  imagesSnap.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(ref);
+  await batch.commit();
+}
+
+export async function reorderProjects(userId: string, projectIds: string[]): Promise<void> {
+  const batch = writeBatch(db());
+  projectIds.forEach((id, index) => {
+    batch.update(doc(db(), 'projects', id), { sortOrder: index, updatedAt: serverTimestamp() });
+  });
+  await batch.commit();
+}
+
+// ——— Project images (subcollection) ———
+export async function getProjectImages(projectId: string): Promise<(ProjectImageDoc & { id: string })[]> {
+  const snap = await getDocs(
+    query(collection(db(), 'projects', projectId, 'images'), orderBy('sortOrder', 'asc'))
+  );
+  return snap.docs.map((d) => {
+    const data = d.data();
+    const createdAt = (data.createdAt as { toDate?: () => Date })?.toDate?.();
+    return {
+      id: d.id,
+      ...data,
+      createdAt: createdAt ? createdAt.toISOString() : null,
+    } as ProjectImageDoc & { id: string };
+  });
+}
+
+export async function addProjectImage(
+  projectId: string,
+  userId: string,
+  data: {
+    url: string;
+    thumbnailUrl?: string;
+    category?: string;
+    caption?: string;
+    title?: string;
+    description?: string;
+    imageCategory?: string;
+    isCover?: boolean;
+  }
+): Promise<ProjectImageDoc & { id: string }> {
+  const projRef = doc(db(), 'projects', projectId);
+  const projSnap = await getDoc(projRef);
+  if (!projSnap.exists() || projSnap.data()?.userId !== userId) throw new Error('Project not found');
+  const imagesRef = collection(db(), 'projects', projectId, 'images');
+  const existing = await getDocs(imagesRef);
+  const sortOrder = existing.size;
+  const newImage = {
+    url: data.url,
+    thumbnailUrl: data.thumbnailUrl ?? null,
+    category: data.category ?? null,
+    caption: data.caption ?? null,
+    title: data.title ?? null,
+    description: data.description ?? null,
+    imageCategory: data.imageCategory ?? null,
+    sortOrder,
+    isCover: data.isCover ?? false,
+    createdAt: serverTimestamp(),
+  };
+  const ref = await addDoc(imagesRef, newImage);
+  if (data.isCover) {
+    const batch = writeBatch(db());
+    existing.docs.forEach((d) => batch.update(d.ref, { isCover: false }));
+    await batch.commit();
+  }
+  return { ...newImage, id: ref.id, createdAt: null } as ProjectImageDoc & { id: string };
+}
+
+export async function updateProjectImage(
+  projectId: string,
+  userId: string,
+  imageId: string,
+  data: Partial<{
+    title: string | null;
+    description: string | null;
+    caption: string | null;
+    imageCategory: string;
+    isCover: boolean;
+  }>
+): Promise<void> {
+  const projRef = doc(db(), 'projects', projectId);
+  const projSnap = await getDoc(projRef);
+  if (!projSnap.exists() || projSnap.data()?.userId !== userId) return;
+  const imgRef = doc(db(), 'projects', projectId, 'images', imageId);
+  if (data.isCover) {
+    const imagesSnap = await getDocs(collection(db(), 'projects', projectId, 'images'));
+    const batch = writeBatch(db());
+    imagesSnap.docs.forEach((d) => batch.update(d.ref, { isCover: d.id === imageId }));
+    await batch.commit();
+  }
+  const payload = stripUndefined({ ...data });
+  if (Object.keys(payload).length > 0) await updateDoc(imgRef, payload);
+}
+
+export async function deleteProjectImage(projectId: string, userId: string, imageId: string): Promise<void> {
+  const projRef = doc(db(), 'projects', projectId);
+  const projSnap = await getDoc(projRef);
+  if (!projSnap.exists() || projSnap.data()?.userId !== userId) return;
+  await deleteDoc(doc(db(), 'projects', projectId, 'images', imageId));
+}
+
+// ——— Project videos (stored in project doc as array) ———
+export async function getProjectVideos(projectId: string): Promise<ProjectVideoRow[]> {
+  const snap = await getDoc(doc(db(), 'projects', projectId));
+  const list = (snap.data()?.videoUrls as ProjectVideoRow[]) ?? [];
+  return [...list].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+}
+
+export async function addProjectVideo(
+  projectId: string,
+  userId: string,
+  data: {
+    url: string;
+    title?: string | null;
+    description?: string | null;
+    summary?: string | null;
+  }
+): Promise<ProjectVideoRow> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data()?.userId !== userId) throw new Error('Project not found');
+  const videoUrls: ProjectVideoRow[] = (snap.data()?.videoUrls as ProjectVideoRow[]) ?? [];
+  const newVideo: ProjectVideoRow = {
+    id: nextId(),
+    url: data.url,
+    title: data.title ?? null,
+    description: data.description ?? null,
+    summary: data.summary ?? null,
+    sortOrder: videoUrls.length,
+  };
+  await updateDoc(ref, {
+    videoUrls: [...videoUrls, newVideo],
+    updatedAt: serverTimestamp(),
+  });
+  return newVideo;
+}
+
+export async function updateProjectVideo(
+  projectId: string,
+  userId: string,
+  videoId: string,
+  data: Partial<{ url: string; title: string | null; description: string | null; summary: string | null }>
+): Promise<void> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data()?.userId !== userId) return;
+  const videoUrls: ProjectVideoRow[] = [...((snap.data()?.videoUrls as ProjectVideoRow[]) ?? [])];
+  const idx = videoUrls.findIndex((v) => v.id === videoId);
+  if (idx === -1) return;
+  videoUrls[idx] = { ...videoUrls[idx], ...data };
+  await updateDoc(ref, { videoUrls, updatedAt: serverTimestamp() });
+}
+
+export async function deleteProjectVideo(projectId: string, userId: string, videoId: string): Promise<void> {
+  const ref = doc(db(), 'projects', projectId);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data()?.userId !== userId) return;
+  const videoUrls: ProjectVideoRow[] = ((snap.data()?.videoUrls as ProjectVideoRow[]) ?? []).filter(
+    (v) => v.id !== videoId
+  );
+  await updateDoc(ref, { videoUrls, updatedAt: serverTimestamp() });
+}
+
+// ——— Public portfolio ———
+export async function getPublicPortfolioByUsername(
+  username: string
+): Promise<
+  | {
+      username: string;
+      profile: ProfileDoc | null;
+      projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[] })[];
+    }
+  | { error: string }
+> {
+  const normalized = username.trim().toLowerCase();
+  let usersSnap = await getDocs(
+    query(collection(db(), 'users'), where('usernameLower', '==', normalized))
+  );
+  if (usersSnap.empty) {
+    usersSnap = await getDocs(
+      query(collection(db(), 'users'), where('username', '==', username.trim()))
+    );
+  }
+  if (usersSnap.empty) return { error: 'Portfolio not found' };
+  const userId = usersSnap.docs[0].id;
+  const profileSnap = await getDoc(doc(db(), 'profiles', userId));
+  const profile = profileSnap.exists()
+    ? ({ id: profileSnap.id, ...profileSnap.data() } as ProfileDoc & { id: string })
+    : null;
+  const projectsSnap = await getDocs(
+    query(
+      collection(db(), 'projects'),
+      where('userId', '==', userId),
+      where('isPublished', '==', true)
+    )
+  );
+  const docsSorted = [...projectsSnap.docs].sort(
+    (a, b) => ((a.data().sortOrder as number) ?? 0) - ((b.data().sortOrder as number) ?? 0)
+  );
+  const projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[] })[] = [];
+  for (const d of docsSorted) {
+    const data = d.data();
+    const images = await getProjectImages(d.id);
+    const videoUrls = (data.videoUrls as ProjectVideoRow[]) ?? [];
+    projects.push({
+      ...projectToStore(data, d.id),
+      id: d.id,
+      images,
+      videoUrls,
+    });
+  }
+  return { username, profile, projects };
+}

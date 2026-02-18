@@ -16,6 +16,8 @@ type VideoItem = {
 type Props = {
   videos: VideoItem[];
   locale?: "ar" | "en";
+  /** عند true يتم إرسال أمر إيقاف للفيديو (بدون إزالة المحتوى) */
+  paused?: boolean;
 };
 
 const playIcon = (
@@ -29,7 +31,7 @@ const playIconSmall = (
   </svg>
 );
 
-export function VideoSlideshow({ videos, locale = "en" }: Props) {
+export function VideoSlideshow({ videos, locale = "en", paused = false }: Props) {
   const [index, setIndex] = useState(0);
   const current = videos[index];
 
@@ -66,6 +68,7 @@ export function VideoSlideshow({ videos, locale = "en" }: Props) {
               url={current.url}
               title={current.title || undefined}
               className="w-full h-full"
+              paused={paused}
             />
           </motion.div>
         </AnimatePresence>

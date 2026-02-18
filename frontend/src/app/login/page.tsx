@@ -51,7 +51,7 @@ export default function LoginPage() {
       if (msg.toLowerCase().includes("invalid login") || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("email") || msg.toLowerCase().includes("password")) {
         setError(locale === "ar" ? "البريد أو كلمة المرور غير صحيحة." : "Invalid email or password.");
       } else if (msg.includes("not configured") && !isSupabaseEnabled) {
-        setError(locale === "ar" ? `Supabase غير مفعّل. للتجربة المحلية استخدم: ${LOCAL_ADMIN_EMAIL} / admin` : `Supabase not configured. For local use: ${LOCAL_ADMIN_EMAIL} / admin`);
+        setError(locale === "ar" ? `Firebase غير مفعّل. للتجربة المحلية استخدم: ${LOCAL_ADMIN_EMAIL} / admin` : `Firebase not configured. For local use: ${LOCAL_ADMIN_EMAIL} / admin`);
       } else {
         setError(msg || (locale === "ar" ? "فشل تسجيل الدخول. تحقق من الاتصال." : "Login failed. Check your connection."));
       }
@@ -140,7 +140,7 @@ export default function LoginPage() {
           </p>
           {!isSupabaseEnabled && isLocalEnvironment() && (
             <p className="mt-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 text-sm text-center">
-              {locale === "ar" ? "وضع محلي (بدون Supabase). استخدم حساب الأدمن:" : "Local mode (no Supabase). Use admin account:"}
+              {locale === "ar" ? "وضع محلي (بدون Firebase). استخدم حساب الأدمن:" : "Local mode (no Firebase). Use admin account:"}
               <br />
               <code className="mt-1 inline-block">{LOCAL_ADMIN_EMAIL}</code> / <code>admin</code>
             </p>

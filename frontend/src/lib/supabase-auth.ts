@@ -1,7 +1,10 @@
 'use client';
 
-/** نسخة بدون Supabase — مصادقة محلية فقط (حساب أدمن للتجربة) */
-export const isSupabaseEnabled = false;
+const hasFirebase =
+  typeof process !== 'undefined' && !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
+/** When true: Firebase Auth (email + Google) is used. When false: local admin only. */
+export const isSupabaseEnabled = hasFirebase;
 
 const STORAGE_KEY = 'archinia_local_user';
 
@@ -60,11 +63,19 @@ function getStoredLocalUser(): AuthUser | null {
   }
 }
 
-export async function signUpWithEmail(_email: string, _password: string, _username?: string): Promise<AuthUser> {
+export async function signUpWithEmail(email: string, password: string, username?: string): Promise<AuthUser> {
+  if (hasFirebase) {
+    const firebaseAuth = await import('@/lib/firebase-auth');
+    return firebaseAuth.signUpWithEmail(email, password, username);
+  }
   throw new Error('التسجيل غير متاح في النسخة المحلية. استخدم تسجيل الدخول بحساب الأدمن.');
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<AuthUser> {
+  if (hasFirebase) {
+    const firebaseAuth = await import('@/lib/firebase-auth');
+    return firebaseAuth.signInWithEmail(email, password);
+  }
   if (isLocalAdminCredentials(email, password)) {
     const user = getLocalAdminUser();
     storeLocalUser(user);
@@ -74,19 +85,36 @@ export async function signInWithEmail(email: string, password: string): Promise<
 }
 
 export async function signInWithGoogle(): Promise<AuthUser> {
-  throw new Error('تسجيل الدخول بـ Google غير متاح في النسخة بدون Supabase.');
+  if (hasFirebase) {
+    const firebaseAuth = await import('@/lib/firebase-auth');
+    return firebaseAuth.signInWithGoogle();
+  }
+  throw new Error('تسجيل الدخول بـ Google غير متاح في النسخة بدون Firebase.');
 }
 
 export async function signOut(): Promise<void> {
+  if (hasFirebase) {
+    const firebaseAuth = await import('@/lib/firebase-auth');
+    await firebaseAuth.signOut();
+    return;
+  }
   storeLocalUser(null);
 }
 
 export function subscribeToAuth(callback: (user: AuthUser | null) => void): () => void {
+  if (hasFirebase) {
+    const firebaseAuth = require('@/lib/firebase-auth');
+    return firebaseAuth.subscribeToAuth(callback);
+  }
   const user = getStoredLocalUser();
   callback(user);
   return () => {};
 }
 
 export async function getCurrentAuthUser(): Promise<AuthUser | null> {
+  if (hasFirebase) {
+    const firebaseAuth = await import('@/lib/firebase-auth');
+    return firebaseAuth.getCurrentAuthUser();
+  }
   return getStoredLocalUser();
 }

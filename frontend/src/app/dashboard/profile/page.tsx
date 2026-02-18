@@ -8,6 +8,7 @@ import { getProfileData, updateProfileData } from "@/lib/data-service";
 import { toDriveImageUrl } from "@/lib/drive-image-url";
 import type { ProfileDoc, EducationItem, CourseItem, ExperienceItem } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { CompletionDatePicker } from "@/components/CompletionDatePicker";
 
 export default function ProfilePage() {
   const user = useAuthStore((s) => s.user);
@@ -197,7 +198,14 @@ export default function ProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input value={item.institution ?? ""} onChange={(e) => setEducation((prev) => { const n = [...prev]; n[i] = { ...n[i], institution: e.target.value }; return n; })} placeholder={t.institution} className="border rounded-lg px-3 py-2 bg-transparent" />
                 <input value={item.degree ?? ""} onChange={(e) => setEducation((prev) => { const n = [...prev]; n[i] = { ...n[i], degree: e.target.value }; return n; })} placeholder={t.degree} className="border rounded-lg px-3 py-2 bg-transparent" />
-                <input value={item.year ?? ""} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setEducation((prev) => { const n = [...prev]; n[i] = { ...n[i], year: v }; return n; }); }} placeholder={t.year} maxLength={4} inputMode="numeric" className="border rounded-lg px-3 py-2 bg-transparent w-24" />
+              </div>
+              <div>
+                <span className="block text-sm font-medium mb-1">{t.year}</span>
+                <CompletionDatePicker
+                  value={item.year ?? ""}
+                  onChange={(v) => setEducation((prev) => { const n = [...prev]; n[i] = { ...n[i], year: v }; return n; })}
+                  locale={locale as "ar" | "en"}
+                />
               </div>
               <textarea value={item.description ?? ""} onChange={(e) => setEducation((prev) => { const n = [...prev]; n[i] = { ...n[i], description: e.target.value }; return n; })} placeholder={t.bio} rows={2} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
               <button type="button" onClick={() => setEducation((prev) => prev.filter((_, j) => j !== i))} className="text-sm text-red-600 dark:text-red-400">{t.remove}</button>
@@ -213,8 +221,15 @@ export default function ProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input value={item.name ?? ""} onChange={(e) => setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], name: e.target.value }; return n; })} placeholder={t.courseName} className="border rounded-lg px-3 py-2 bg-transparent" />
                 <input value={item.provider ?? ""} onChange={(e) => setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], provider: e.target.value }; return n; })} placeholder={t.provider} className="border rounded-lg px-3 py-2 bg-transparent" />
-                <input value={item.year ?? ""} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], year: v }; return n; }); }} placeholder={t.year} maxLength={4} inputMode="numeric" className="border rounded-lg px-3 py-2 bg-transparent w-24" />
-                <input value={item.url ?? ""} onChange={(e) => setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], url: e.target.value }; return n; })} placeholder="URL" className="border rounded-lg px-3 py-2 bg-transparent" />
+                <input value={item.url ?? ""} onChange={(e) => setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], url: e.target.value }; return n; })} placeholder="URL" className="border rounded-lg px-3 py-2 bg-transparent sm:col-span-2" />
+              </div>
+              <div>
+                <span className="block text-sm font-medium mb-1">{t.year}</span>
+                <CompletionDatePicker
+                  value={item.year ?? ""}
+                  onChange={(v) => setCourses((prev) => { const n = [...prev]; n[i] = { ...n[i], year: v }; return n; })}
+                  locale={locale as "ar" | "en"}
+                />
               </div>
               <button type="button" onClick={() => setCourses((prev) => prev.filter((_, j) => j !== i))} className="text-sm text-red-600 dark:text-red-400">{t.remove}</button>
             </div>

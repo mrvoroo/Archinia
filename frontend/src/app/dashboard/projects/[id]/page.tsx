@@ -86,8 +86,8 @@ function ImageEditForm({
         {/* eslint-disable-next-line @next/next/no-img-element -- dynamic project image URL / Google Drive */}
         <img src={toDriveImageUrl(img.url) || img.thumbnailUrl || img.url} alt="" className="w-20 h-20 object-cover rounded" referrerPolicy="no-referrer" />
         <div className="flex-1 min-w-[200px] space-y-2">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.imageTitle} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t.imageDescription} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.imageTitle} required className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" aria-required="true" />
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t.imageDescription} required className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" aria-required="true" />
           <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={t.caption} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
           <div className="flex flex-wrap items-center gap-2">
             <select value={imageCategory} onChange={(e) => setImageCategory(e.target.value)} className="border rounded-lg px-3 py-2 bg-transparent text-sm">
@@ -103,7 +103,7 @@ function ImageEditForm({
         </div>
       </div>
       <div className="flex gap-2">
-        <button type="button" disabled={saving} onClick={() => onSave({ title, description, caption, imageCategory, isCover })} className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-1.5 text-sm disabled:opacity-50">
+        <button type="button" disabled={saving || !title.trim() || !description.trim()} onClick={() => onSave({ title, description, caption, imageCategory, isCover })} className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-1.5 text-sm disabled:opacity-50">
           {saving ? t.saving : t.save}
         </button>
         <button type="button" onClick={onCancel} className="rounded-lg border px-3 py-1.5 text-sm">{t.cancel}</button>
@@ -132,11 +132,11 @@ function VideoEditForm({
   return (
     <div className="p-4 bg-neutral-50 dark:bg-neutral-900/50 space-y-3">
       <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={locale === "ar" ? "رابط الفيديو" : "Video URL"} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={locale === "ar" ? "عنوان الفيديو" : "Video title"} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
-      <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={locale === "ar" ? "وصف الفيديو" : "Video description"} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={locale === "ar" ? "عنوان الفيديو (مطلوب)" : "Video title (required)"} required className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" aria-required="true" />
+      <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={locale === "ar" ? "وصف الفيديو (مطلوب)" : "Video description (required)"} required className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" aria-required="true" />
       <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={locale === "ar" ? "نبذة عن الفيديو" : "Video summary"} className="w-full border rounded-lg px-3 py-2 bg-transparent text-sm" />
       <div className="flex gap-2">
-        <button type="button" disabled={saving} onClick={() => onSave({ url, title, description, summary })} className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-1.5 text-sm disabled:opacity-50">
+        <button type="button" disabled={saving || !title.trim() || !description.trim()} onClick={() => onSave({ url, title, description, summary })} className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-1.5 text-sm disabled:opacity-50">
           {saving ? (locale === "ar" ? "جاري الحفظ..." : "Saving...") : (locale === "ar" ? "حفظ" : "Save")}
         </button>
         <button type="button" onClick={onCancel} className="rounded-lg border px-3 py-1.5 text-sm">{locale === "ar" ? "إلغاء" : "Cancel"}</button>
@@ -299,14 +299,18 @@ export default function EditProjectPage() {
   async function handleAddImage(e: React.FormEvent) {
     e.preventDefault();
     if (!user?.id || !imageUrl.trim()) return;
+    if (!imageTitle.trim() || !imageDescription.trim()) {
+      setAddMediaError(locale === "ar" ? "عنوان الصورة ووصفها مطلوبان." : "Image title and description are required.");
+      return;
+    }
     setAddingImage(true);
     setAddMediaError("");
     try {
       const img = await addProjectImageData(id, user.id, {
         url: imageUrl.trim(),
         caption: imageCaption.trim() || undefined,
-        title: imageTitle.trim() || undefined,
-        description: imageDescription.trim() || undefined,
+        title: imageTitle.trim(),
+        description: imageDescription.trim(),
         imageCategory: imageCategory || "plans",
         isCover: imageCover,
       });
@@ -349,13 +353,17 @@ export default function EditProjectPage() {
   async function handleAddVideo(e: React.FormEvent) {
     e.preventDefault();
     if (!user?.id || !videoUrl.trim()) return;
+    if (!videoTitle.trim() || !videoDescription.trim()) {
+      setAddMediaError(locale === "ar" ? "عنوان الفيديو ووصفه مطلوبان." : "Video title and description are required.");
+      return;
+    }
     setAddingVideo(true);
     setAddMediaError("");
     try {
       const newVideo = await addProjectVideoData(id, user.id, {
         url: videoUrl.trim(),
-        title: videoTitle.trim() || null,
-        description: videoDescription.trim() || null,
+        title: videoTitle.trim(),
+        description: videoDescription.trim(),
         summary: videoSummary.trim() || null,
       });
       setProject((p: ProjectWithMeta | null) => p ? { ...p, videoUrls: [...(p.videoUrls || []), newVideo] } : p);
@@ -715,7 +723,7 @@ export default function EditProjectPage() {
             </label>
             <button
               type="submit"
-              disabled={addingImage || !imageUrl.trim()}
+              disabled={addingImage || !imageUrl.trim() || !imageTitle.trim() || !imageDescription.trim()}
               className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 text-sm disabled:opacity-50 touch-manipulation"
             >
               {addingImage ? t.adding : t.addImage}
@@ -741,14 +749,18 @@ export default function EditProjectPage() {
               value={imageTitle}
               onChange={(e) => setImageTitle(e.target.value)}
               placeholder={t.imageTitle}
+              required
               className="border rounded-lg px-3 py-2 bg-transparent"
+              aria-required="true"
             />
             <input
               type="text"
               value={imageDescription}
               onChange={(e) => setImageDescription(e.target.value)}
               placeholder={t.imageDescription}
+              required
               className="border rounded-lg px-3 py-2 bg-transparent"
+              aria-required="true"
             />
             <input
               type="text"
@@ -819,11 +831,13 @@ export default function EditProjectPage() {
               value={videoTitle}
               onChange={(e) => setVideoTitle(e.target.value)}
               placeholder={locale === "ar" ? "عنوان الفيديو (مطلوب)" : "Video title (required)"}
+              required
               className="w-40 border rounded-lg px-3 py-2 bg-transparent"
+              aria-required="true"
             />
             <button
               type="submit"
-              disabled={addingVideo || !videoUrl.trim()}
+              disabled={addingVideo || !videoUrl.trim() || !videoTitle.trim() || !videoDescription.trim()}
               className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 text-sm disabled:opacity-50 touch-manipulation"
             >
               {addingVideo ? t.adding : t.addVideo}
@@ -846,8 +860,10 @@ export default function EditProjectPage() {
             type="text"
             value={videoDescription}
             onChange={(e) => setVideoDescription(e.target.value)}
-            placeholder={locale === "ar" ? "وصف الفيديو" : "Video description"}
+            placeholder={locale === "ar" ? "وصف الفيديو (مطلوب)" : "Video description (required)"}
+            required
             className="w-full border rounded-lg px-3 py-2 bg-transparent"
+            aria-required="true"
           />
           <input
             type="text"

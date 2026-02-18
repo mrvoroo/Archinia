@@ -1,7 +1,7 @@
 "use client";
 
 const MIN_YEAR = 1990;
-const MAX_YEAR = 2099;
+const MAX_YEAR = 2029;
 const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -12,8 +12,11 @@ function daysInMonth(year: number, month: number): number {
 }
 
 function parseDate(value: string): { y: number; m: number; d: number } {
-  if (!value || value.length < 10) return { y: 0, m: 0, d: 0 };
-  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  if (!value || !value.trim()) return { y: 0, m: 0, d: 0 };
+  const v = value.trim();
+  if (v.length === 4 && /^\d{4}$/.test(v)) return { y: Number(v), m: 1, d: 1 };
+  if (v.length < 10) return { y: 0, m: 0, d: 0 };
+  const [y, m, d] = v.slice(0, 10).split("-").map(Number);
   return { y: y || 0, m: m || 0, d: d || 0 };
 }
 

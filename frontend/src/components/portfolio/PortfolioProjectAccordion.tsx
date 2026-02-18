@@ -80,7 +80,7 @@ function materialLabel(id: string, locale: "ar" | "en"): string {
   return m ? (locale === "ar" ? m.ar : m.en) : id;
 }
 
-function ProjectDetail({ project, locale }: { project: Project; locale: "ar" | "en" }) {
+function ProjectDetail({ project, locale, videoPaused }: { project: Project; locale: "ar" | "en"; videoPaused?: boolean }) {
   const t = labels[locale];
   const title = project.titleEn || project.titleAr || "Untitled";
 
@@ -199,7 +199,7 @@ function ProjectDetail({ project, locale }: { project: Project; locale: "ar" | "
           <h4 className="text-sm font-medium text-neutral-500 dark:text-neutral-400 mb-3">
             {locale === "ar" ? "فيديوهات" : "Videos"}
           </h4>
-          <VideoSlideshow videos={project.videoUrls} locale={locale} />
+          <VideoSlideshow videos={project.videoUrls} locale={locale} paused={videoPaused} />
         </div>
       )}
     </div>
@@ -301,7 +301,7 @@ export function PortfolioProjectAccordion({ projects, locale = "en" }: Props) {
                 style={{ maxHeight: isOpen ? 4000 : 0 }}
               >
                 <div className="border-t border-neutral-200 dark:border-neutral-800 px-4 pb-4 pt-2">
-                  <ProjectDetail project={project} locale={locale} />
+                  <ProjectDetail project={project} locale={locale} videoPaused={!isOpen} />
                 </div>
               </div>
             </motion.li>

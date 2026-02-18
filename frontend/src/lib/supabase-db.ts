@@ -103,6 +103,9 @@ export type ProjectImageDoc = {
 
 const NOT_CONFIGURED = "Backend not configured (no database in this build).";
 
+const USE_FIRESTORE =
+  typeof process !== "undefined" && !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
 // —— تخزين محلي (localStorage) للتشغيل بدون Backend/Firebase ——
 const LOCAL_STORAGE_KEY = "archinia_local_store";
 
@@ -148,6 +151,7 @@ export async function updateUserUsername(
   userId: string,
   username: string | null,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).updateUserUsername(userId, username);
   const store = getLocalStore();
   const profile = store.profiles[userId];
   if (profile) {
@@ -159,6 +163,7 @@ export async function updateUserUsername(
 export async function getProfile(
   userId: string,
 ): Promise<(ProfileDoc & { id: string }) | null> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getProfile(userId);
   const store = getLocalStore();
   const p = store.profiles[userId];
   return p ? { ...p, id: userId } : null;
@@ -168,6 +173,7 @@ export async function setProfile(
   userId: string,
   data: Partial<ProfileDoc>,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).setProfile(userId, data);
   const store = getLocalStore();
   const existing = store.profiles[userId] || { id: userId };
   store.profiles[userId] = { ...existing, ...data, id: userId };
@@ -177,6 +183,7 @@ export async function setProfile(
 export async function getProjectsByUser(
   userId: string,
 ): Promise<(ProjectDoc & { id: string })[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getProjectsByUser(userId);
   const store = getLocalStore();
   return store.projects
     .filter((p) => p.userId === userId)
@@ -188,6 +195,7 @@ export async function getProject(
   projectId: string,
   userId?: string,
 ): Promise<(ProjectDoc & { id: string }) | null> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getProject(projectId, userId);
   const store = getLocalStore();
   const p = store.projects.find((x) => x.id === projectId);
   if (!p) return null;
@@ -199,6 +207,7 @@ export async function createProject(
   userId: string,
   data: Partial<ProjectDoc>,
 ): Promise<ProjectDoc & { id: string }> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).createProject(userId, data);
   const store = getLocalStore();
   const id = nextId();
   const count = store.projects.filter((p) => p.userId === userId).length;
@@ -221,6 +230,7 @@ export async function updateProject(
   userId: string,
   data: Partial<ProjectDoc>,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).updateProject(projectId, userId, data);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
@@ -234,6 +244,7 @@ export async function deleteProject(
   projectId: string,
   userId: string,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).deleteProject(projectId, userId);
   const store = getLocalStore();
   store.projects = store.projects.filter((p) => !(p.id === projectId && p.userId === userId));
   setLocalStore(store);
@@ -244,6 +255,7 @@ export async function reorderProjects(
   userId: string,
   projectIds: string[],
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).reorderProjects(userId, projectIds);
   const store = getLocalStore();
   projectIds.forEach((id, index) => {
     const idx = store.projects.findIndex((p) => p.id === id && p.userId === userId);
@@ -255,6 +267,7 @@ export async function reorderProjects(
 export async function getProjectImages(
   projectId: string,
 ): Promise<(ProjectImageDoc & { id: string })[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getProjectImages(projectId);
   const store = getLocalStore();
   const p = store.projects.find((x) => x.id === projectId);
   const list = p?.images ?? [];
@@ -264,6 +277,7 @@ export async function getProjectImages(
 export async function getProjectVideos(
   projectId: string,
 ): Promise<ProjectVideoRow[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getProjectVideos(projectId);
   const store = getLocalStore();
   const p = store.projects.find((x) => x.id === projectId);
   const list = p?.videoUrls ?? [];
@@ -284,6 +298,7 @@ export async function addProjectImage(
     isCover?: boolean;
   },
 ): Promise<ProjectImageDoc & { id: string }> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).addProjectImage(projectId, userId, data);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) throw new Error(NOT_CONFIGURED);
@@ -324,6 +339,7 @@ export async function updateProjectImage(
     isCover: boolean;
   }>,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).updateProjectImage(projectId, userId, imageId, data);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
@@ -347,6 +363,7 @@ export async function deleteProjectImage(
   userId: string,
   imageId: string,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).deleteProjectImage(projectId, userId, imageId);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
@@ -365,6 +382,7 @@ export async function addProjectVideo(
     summary?: string | null;
   },
 ): Promise<ProjectVideoRow> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).addProjectVideo(projectId, userId, data);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) throw new Error(NOT_CONFIGURED);
@@ -394,6 +412,7 @@ export async function updateProjectVideo(
     summary: string | null;
   }>,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).updateProjectVideo(projectId, userId, videoId, data);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
@@ -411,6 +430,7 @@ export async function deleteProjectVideo(
   userId: string,
   videoId: string,
 ): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).deleteProjectVideo(projectId, userId, videoId);
   const store = getLocalStore();
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
@@ -432,6 +452,7 @@ export async function getPublicPortfolioByUsername(
     }
   | { error: string }
 > {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getPublicPortfolioByUsername(username);
   const store = getLocalStore();
   let userId: string | null = null;
   let profile: (ProfileDoc & { id: string }) | null = null;

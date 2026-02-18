@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useAuthStore } from "@/stores/auth-store";
-import { supabase } from "@/lib/supabase";
-import { getCurrentAuthUser } from "@/lib/supabase-auth";
+import { getCurrentAuthUser, isSupabaseEnabled } from "@/lib/supabase-auth";
 import { Logo } from "@/components/Logo";
 
 export default function AuthCallbackPage() {
@@ -20,15 +19,8 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     let cancelled = false;
     async function finishAuth() {
-      if (!supabase) {
-        if (!cancelled) router.replace("/login");
-        return;
-      }
-      const sb = supabase as { auth: { getSession(): Promise<{ data: { session: { user?: unknown } | null } }> } } | null;
-      for (let i = 0; i < 5 && !cancelled && sb; i++) {
-        const { data: { session } } = await sb.auth.getSession();
-        if (cancelled) return;
-        if (session?.user) {
+      if (isSupabaseEnabled) {
+        for (let i = 0; i < 10 && !cancelled; i++) {
           try {
             const user = await getCurrentAuthUser();
             if (cancelled) return;
@@ -40,15 +32,17 @@ export default function AuthCallbackPage() {
             }
           } catch {
             if (!cancelled) router.replace("/login");
+            return;
           }
-          return;
+          await new Promise((r) => setTimeout(r, 300));
         }
-        await new Promise((r) => setTimeout(r, 200));
+        if (!cancelled) {
+          setMessage(locale === "ar" ? "لم يتم تسجيل الدخول. جرب مرة أخرى." : "Sign-in did not complete. Try again.");
+          setTimeout(() => router.replace("/login"), 2000);
+        }
+        return;
       }
-      if (!cancelled) {
-        setMessage(locale === "ar" ? "لم يتم تسجيل الدخول. جرب مرة أخرى." : "Sign-in did not complete. Try again.");
-        setTimeout(() => router.replace("/login"), 2000);
-      }
+      if (!cancelled) router.replace("/login");
     }
     const t = setTimeout(finishAuth, 150);
     return () => { cancelled = true; clearTimeout(t); };
