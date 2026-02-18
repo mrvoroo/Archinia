@@ -1,0 +1,92 @@
+'use client';
+
+/** نسخة بدون Supabase — مصادقة محلية فقط (حساب أدمن للتجربة) */
+export const isSupabaseEnabled = false;
+
+const STORAGE_KEY = 'archinia_local_user';
+
+export const LOCAL_ADMIN_EMAIL =
+  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_LOCAL_ADMIN_EMAIL) || 'admin@local.dev';
+const LOCAL_ADMIN_PASSWORD =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_LOCAL_ADMIN_PASSWORD) || 'admin';
+export const LOCAL_ADMIN_ID = 'local-admin';
+
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  username?: string | null;
+};
+
+function isLocalAdminCredentials(email: string, password: string): boolean {
+  const e = email.trim().toLowerCase();
+  const p = password.trim();
+  const wantEmail = (LOCAL_ADMIN_EMAIL || 'admin@local.dev').toLowerCase();
+  const wantPass = LOCAL_ADMIN_PASSWORD || 'admin';
+  return e === wantEmail && p === wantPass;
+}
+
+export function isLocalEnvironment(): boolean {
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1';
+}
+
+export function getLocalAdminUser(): AuthUser {
+  return {
+    id: LOCAL_ADMIN_ID,
+    email: LOCAL_ADMIN_EMAIL,
+    displayName: 'Local Admin',
+    photoURL: null,
+    username: 'admin',
+  };
+}
+
+function storeLocalUser(user: AuthUser | null): void {
+  if (typeof window === 'undefined') return;
+  if (user) window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+  else window.sessionStorage.removeItem(STORAGE_KEY);
+}
+
+function getStoredLocalUser(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export async function signUpWithEmail(_email: string, _password: string, _username?: string) {
+  throw new Error('التسجيل غير متاح في النسخة المحلية. استخدم تسجيل الدخول بحساب الأدمن.');
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<AuthUser> {
+  if (isLocalAdminCredentials(email, password)) {
+    const user = getLocalAdminUser();
+    storeLocalUser(user);
+    return user;
+  }
+  throw new Error('في النسخة المحلية يمكنك الدخول فقط بحساب الأدمن: ' + LOCAL_ADMIN_EMAIL + ' / admin');
+}
+
+export async function signInWithGoogle(): Promise<AuthUser> {
+  throw new Error('تسجيل الدخول بـ Google غير متاح في النسخة بدون Supabase.');
+}
+
+export async function signOut(): Promise<void> {
+  storeLocalUser(null);
+}
+
+export function subscribeToAuth(callback: (user: AuthUser | null) => void): () => void {
+  const user = getStoredLocalUser();
+  callback(user);
+  return () => {};
+}
+
+export async function getCurrentAuthUser(): Promise<AuthUser | null> {
+  return getStoredLocalUser();
+}

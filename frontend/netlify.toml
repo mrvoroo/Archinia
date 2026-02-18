@@ -1,0 +1,8 @@
+# Netlify – Frontend فقط (بدون Render أو أي Backend)
+# المصادقة والبيانات ورفع الصور عبر Firebase.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# لو ربطت الريبو من جذر المشروع: في Netlify حدد Base directory = frontend

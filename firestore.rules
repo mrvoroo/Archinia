@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // كل مستخدم يكتب فقط في مستنده (نفس الـ uid)
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+    // الملف الشخصي: كل مستخدم يكتب في ملفه فقط
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+    // المشاريع: إنشاء بأمر المستخدم الحالي فقط، والقراءة لصاحب المشروع أو المنشور
+    match /projects/{projectId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid
+                 || resource.data.isPublished == true;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      match /images/{imageId} {
+        allow read: if get(/databases/$(database)/documents/projects/$(projectId)).data.isPublished == true
+                   || (request.auth != null && get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid);
+        allow create, update, delete: if request.auth != null
+                   && get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid;
+      }
+    }
+  }
+}

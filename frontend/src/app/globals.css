@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fafafa;
+  --foreground: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+/* القوائم المنسدلة: النص أسود دائماً داخل القائمة ليكون واضحاً على الخلفية الفاتحة */
+select {
+  color: inherit;
+}
+select option {
+  color: #171717 !important;
+  background: #ffffff !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  select option {
+    color: #171717 !important;
+    background: #ffffff !important;
+  }
+}
+
+html[dir="rtl"] {
+  direction: rtl;
+  font-family: var(--font-arabic), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+/* Form controls: borders visible in light and dark */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  @apply border border-gray-300 dark:border-gray-600;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  @apply outline-none ring-2 ring-black/10 dark:ring-white/20;
+}
+
+html[dir="rtl"] body {
+  font-family: var(--font-arabic), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Subtle button hover animation */
+button.touch-manipulation,
+a.touch-manipulation {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+button.touch-manipulation:not(:disabled):hover,
+a.touch-manipulation:hover {
+  transform: translateY(-1px);
+}
+button.touch-manipulation:not(:disabled):active,
+a.touch-manipulation:active {
+  transform: translateY(0);
+}
+
+/* Loading: architect blueprint spin */
+@keyframes blueprint-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-blueprint-spin {
+  animation: blueprint-spin 2.5s linear infinite;
+}
+

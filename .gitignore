@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment (لا ترفع المفاتيح السرية)
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Build / cache
+frontend/.next/
+frontend/out/
+backend/dist/
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*

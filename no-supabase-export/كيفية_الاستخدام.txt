@@ -1,0 +1,33 @@
+كيفية أخذ نسخة من المشروع بدون Supabase وإضافتها لريبو جديدة
+=============================================================
+
+1) تشغيل السكربت (من مجلد المشروع الرئيسي "Architect Portfolio"):
+
+   powershell -ExecutionPolicy Bypass -File .\no-supabase-export\create-no-supabase-copy.ps1 -Force
+
+   الخيار -Force يسمح بالاستبدال إن وُجدت نسخة قديمة بدون سؤالك.
+   انتظر حتى ينتهي النسخ (قد يستغرق دقيقة أو دقيقتين).
+
+2) ستجد النسخة في مجلد شقيق للمشروع باسم:
+   Architect-Portfolio-NoSupabase
+
+3) تشغيل التطبيق من النسخة الجديدة:
+
+   cd ..\Architect-Portfolio-NoSupabase\frontend
+   npm install
+   npm run dev
+
+   تسجيل الدخول محلياً: admin@local.dev / admin (فقط على localhost)
+
+4) ربط الريبو الجديدة ورفع الكود:
+
+   cd ..\Architect-Portfolio-NoSupabase
+   git init
+   git add .
+   git commit -m "Initial commit - no Supabase"
+   git remote add origin <رابط الريبو الجديدة على GitHub أو غيرها>
+   git branch -M main
+   git push -u origin main
+
+ملاحظة: النسخة لا تحتوي على مجلد supabase ولا على أي كود اتصال بـ Supabase،
+وحزمة @supabase/supabase-js مُزالة من package.json. البيانات لا تُحفظ (وضع تجريبي محلي).
