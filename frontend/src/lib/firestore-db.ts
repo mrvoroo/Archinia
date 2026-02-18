@@ -112,7 +112,7 @@ export async function getProject(projectId: string, userId?: string): Promise<(P
   const project = projectToStore(data, snap.id);
   const images = await getProjectImages(projectId);
   const videos = (data.videoUrls as ProjectVideoRow[]) ?? [];
-  return { ...project, images, videoUrls: videos };
+  return { ...project, images, videoUrls: videos } as (ProjectDoc & { id: string });
 }
 
 export async function createProject(userId: string, data: Partial<ProjectDoc>): Promise<ProjectDoc & { id: string }> {
