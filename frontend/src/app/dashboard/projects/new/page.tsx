@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { createProjectData } from "@/lib/data-service";
+import { CompletionDatePicker } from "@/components/CompletionDatePicker";
 import {
   PROJECT_TYPE_VALUES,
   PROJECT_TYPE_LABELS,
@@ -187,7 +188,7 @@ export default function NewProjectPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t.completionDate}</label>
-            <input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} max="2099-12-31" className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+            <CompletionDatePicker value={completionDate} onChange={setCompletionDate} locale={locale} />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">{t.status}</label>
@@ -211,8 +212,11 @@ export default function NewProjectPage() {
             <label className="block text-sm font-medium mb-1">{t.area}</label>
             <div className="flex gap-2">
               <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={areaValue}
-                onChange={(e) => setAreaValue(e.target.value)}
+                onChange={(e) => setAreaValue(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder={locale === "ar" ? "مثال: 500" : "e.g. 500"}
                 className="flex-1 min-w-0 border rounded-lg px-3 py-2 bg-transparent"
               />

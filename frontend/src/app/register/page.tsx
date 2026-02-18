@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
-import type { AuthUser } from "@/lib/supabase-auth";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { isSupabaseEnabled, signUpWithEmail, signInWithGoogle } from "@/lib/supabase-auth";
@@ -29,7 +28,7 @@ export default function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      const user = await signUpWithEmail(email, password, username || undefined) as AuthUser;
+      const user = await signUpWithEmail(email, password, username || undefined);
       setUser(user);
       setAuthReady(true);
       router.push("/dashboard");

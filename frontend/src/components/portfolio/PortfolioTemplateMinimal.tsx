@@ -2,6 +2,7 @@
 
 import { useLocaleStore } from "@/stores/locale-store";
 import type { ProfileDoc } from "@/lib/supabase-db";
+import { toDriveImageUrl } from "@/lib/drive-image-url";
 import { PortfolioEducationExperience } from "@/components/portfolio/PortfolioEducationExperience";
 import { PortfolioProjectAccordion } from "@/components/portfolio/PortfolioProjectAccordion";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -31,7 +32,9 @@ type PortfolioData = {
 
 export function PortfolioTemplateMinimal({ data }: { data: PortfolioData }) {
   const locale = useLocaleStore((s) => s.locale);
-  const name = data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
+  const first = data.profile?.firstName ?? "";
+  const last = data.profile?.lastName ?? "";
+  const name = [first, last].filter(Boolean).join(" ") || data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
   const subtitle = [data.profile?.specialization, data.profile?.university].filter(Boolean).join(" · ");
 
   return (
@@ -41,7 +44,7 @@ export function PortfolioTemplateMinimal({ data }: { data: PortfolioData }) {
           <div className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 text-center sm:text-left">
             {data.profile?.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- portfolio avatar: dynamic URL
-              <img src={data.profile?.avatarUrl} alt="" className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0" />
+              <img src={toDriveImageUrl(data.profile.avatarUrl) || data.profile.avatarUrl} alt="" className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0" referrerPolicy="no-referrer" />
             ) : (
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-xl font-semibold shrink-0">
                 {name.charAt(0).toUpperCase()}

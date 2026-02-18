@@ -48,3 +48,19 @@ export function toDriveVideoEmbedUrl(url: string | null | undefined): string | n
   if (!id) return null;
   return `https://drive.google.com/file/d/${id}/preview`;
 }
+
+/**
+ * استخراج رابط صورة مصغّرة (thumbnail) من رابط فيديو لعرضها تحت السلايد.
+ * مدعوم: YouTube, Vimeo, Google Drive.
+ */
+export function getVideoThumbnailUrl(url: string | null | undefined): string | null {
+  if (!url || !url.trim()) return null;
+  const s = url.trim();
+  const ytMatch = s.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/mqdefault.jpg`;
+  const vimeoMatch = s.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) return `https://vumbnail.com/${vimeoMatch[1]}.jpg`;
+  const driveId = getDriveFileId(s);
+  if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w400`;
+  return null;
+}

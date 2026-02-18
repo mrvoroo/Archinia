@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
+import { toDriveImageUrl } from "@/lib/drive-image-url";
 import { ImageSlideshow } from "@/components/portfolio/ImageSlideshow";
 import { VideoSlideshow } from "@/components/portfolio/VideoSlideshow";
 import { MATERIALS_LIST, PROJECT_STYLE_LABELS } from "@/lib/constants";
@@ -258,9 +259,10 @@ export function PortfolioProjectAccordion({ projects, locale = "en" }: Props) {
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element -- portfolio: dynamic project image URL
                     <img
-                      src={cover.url}
+                      src={toDriveImageUrl(cover.url) || cover.thumbnailUrl || cover.url}
                       alt={title}
                       className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      referrerPolicy="no-referrer"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-neutral-400 dark:text-neutral-500 text-sm">

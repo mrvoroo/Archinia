@@ -31,7 +31,9 @@ type PortfolioData = {
 
 export function PortfolioTemplateClassic({ data }: { data: PortfolioData }) {
   const locale = useLocaleStore((s) => s.locale);
-  const name = data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
+  const first = data.profile?.firstName ?? "";
+  const last = data.profile?.lastName ?? "";
+  const name = [first, last].filter(Boolean).join(" ") || data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
   const location = [data.profile?.city, data.profile?.country].filter(Boolean).join(", ");
 
   return (

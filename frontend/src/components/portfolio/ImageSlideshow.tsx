@@ -135,7 +135,7 @@ export function ImageSlideshow({ images: rawImages, title = "", highQuality = tr
       </AnimatePresence>
 
       {images.length > 1 && (
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        <div className="mt-4 flex justify-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
           {images.map((img, i) => (
             <button
               key={i}

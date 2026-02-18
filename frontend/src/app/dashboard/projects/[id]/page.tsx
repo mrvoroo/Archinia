@@ -9,6 +9,7 @@ import { useTranslations } from "@/lib/i18n";
 import {
   getProjectData,
   updateProjectData,
+  deleteProjectData,
   addProjectImageData,
   updateProjectImageData,
   deleteProjectImageData,
@@ -20,6 +21,7 @@ import type { ProjectDoc, ProjectImageDoc, ProjectVideoRow } from "@/lib/supabas
 import { toDriveImageUrl } from "@/lib/drive-image-url";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { CompletionDatePicker } from "@/components/CompletionDatePicker";
 
 import {
   PROJECT_TYPE_VALUES,
@@ -441,6 +443,21 @@ export default function EditProjectPage() {
     }
   }
 
+  async function handleDelete() {
+    if (!user?.id) return;
+    const msg = locale === "ar"
+      ? "هل أنت متأكد من حذف هذا المشروع؟ لا يمكن التراجع."
+      : "Are you sure you want to delete this project? This cannot be undone.";
+    if (!confirm(msg)) return;
+    try {
+      await deleteProjectData(id, user.id);
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setSaveError(locale === "ar" ? "فشل حذف المشروع" : "Failed to delete project");
+    }
+  }
+
   if (loading || !project) return <LoadingScreen message={t.loading} />;
 
   return (
@@ -509,7 +526,7 @@ export default function EditProjectPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t.completionDate}</label>
-            <input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} max="2099-12-31" className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+            <CompletionDatePicker value={completionDate} onChange={setCompletionDate} locale={locale as "ar" | "en"} />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">{t.status}</label>
@@ -533,8 +550,11 @@ export default function EditProjectPage() {
             <label className="block text-sm font-medium mb-1">{t.area}</label>
             <div className="flex gap-2">
               <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={areaValue}
-                onChange={(e) => setAreaValue(e.target.value)}
+                onChange={(e) => setAreaValue(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder={locale === "ar" ? "مثال: 500" : "e.g. 500"}
                 className="flex-1 min-w-0 border rounded-lg px-3 py-2 bg-transparent"
               />
@@ -655,11 +675,14 @@ export default function EditProjectPage() {
             <p className="text-sm text-red-600 dark:text-red-400 font-medium">{saveError}</p>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 items-center">
           <button type="submit" disabled={saving} className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 font-medium disabled:opacity-50 touch-manipulation">
             {saving ? t.saving : t.save}
           </button>
           <Link href="/dashboard" className="min-h-[44px] rounded-lg border px-4 py-2.5 inline-flex items-center touch-manipulation">{t.cancel}</Link>
+          <button type="button" onClick={handleDelete} className="min-h-[44px] rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 px-4 py-2.5 hover:bg-red-50 dark:hover:bg-red-950/30 touch-manipulation">
+            {locale === "ar" ? "حذف المشروع" : "Delete project"}
+          </button>
         </div>
       </form>
 

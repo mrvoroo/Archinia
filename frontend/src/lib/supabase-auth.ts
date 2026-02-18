@@ -60,7 +60,7 @@ function getStoredLocalUser(): AuthUser | null {
   }
 }
 
-export async function signUpWithEmail(_email: string, _password: string, _username?: string) {
+export async function signUpWithEmail(_email: string, _password: string, _username?: string): Promise<AuthUser> {
   throw new Error('التسجيل غير متاح في النسخة المحلية. استخدم تسجيل الدخول بحساب الأدمن.');
 }
 

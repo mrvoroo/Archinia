@@ -102,7 +102,8 @@ export function ProjectGallery({
         )}
 
         {rest.length > 0 && (
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+          <div className="mt-6 flex justify-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 max-w-2xl">
             {rest.map((img, i) => (
               <button
                 key={i}
@@ -125,6 +126,7 @@ export function ProjectGallery({
                 />
               </button>
             ))}
+            </div>
           </div>
         )}
 

@@ -24,8 +24,9 @@ export default function AuthCallbackPage() {
         if (!cancelled) router.replace("/login");
         return;
       }
-      for (let i = 0; i < 5 && !cancelled; i++) {
-        const { data: { session } } = await supabase.auth.getSession();
+      const sb = supabase as { auth: { getSession(): Promise<{ data: { session: { user?: unknown } | null } }> } } | null;
+      for (let i = 0; i < 5 && !cancelled && sb; i++) {
+        const { data: { session } } = await sb.auth.getSession();
         if (cancelled) return;
         if (session?.user) {
           try {

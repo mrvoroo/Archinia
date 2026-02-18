@@ -31,6 +31,10 @@ export default function ProfilePage() {
     }
     getProfileData(user.id)
       .then((p) => {
+        if (p && (p.firstName == null && p.fullNameEn != null || p.lastName == null && p.fullNameEn != null)) {
+          const parts = (p.fullNameEn || "").trim().split(/\s+/).filter(Boolean);
+          p = { ...p, firstName: p.firstName ?? parts[0] ?? "", lastName: p.lastName ?? parts.slice(1).join(" ") ?? "" };
+        }
         setProfile(p);
         setUsername(p?.username ?? user?.username ?? "");
         setAvatarUrl(p?.avatarUrl ?? "");
@@ -49,8 +53,10 @@ export default function ProfilePage() {
     const data = {
       avatarUrl: (form.querySelector('[name="avatarUrl"]') as HTMLInputElement)?.value?.trim() || avatarUrl || null,
       username: username.trim() || null,
-      fullNameAr: (form.querySelector('[name="fullNameAr"]') as HTMLInputElement)?.value || null,
-      fullNameEn: (form.querySelector('[name="fullNameEn"]') as HTMLInputElement)?.value || null,
+      firstName: (form.querySelector('[name="firstName"]') as HTMLInputElement)?.value?.trim() || null,
+      lastName: (form.querySelector('[name="lastName"]') as HTMLInputElement)?.value?.trim() || null,
+      fullNameEn: [((form.querySelector('[name="firstName"]') as HTMLInputElement)?.value ?? "").trim(), ((form.querySelector('[name="lastName"]') as HTMLInputElement)?.value ?? "").trim()].filter(Boolean).join(" ") || null,
+      fullNameAr: null as string | null,
       bio: (form.querySelector('[name="bio"]') as HTMLTextAreaElement)?.value || null,
       specialization: (form.querySelector('[name="specialization"]') as HTMLInputElement)?.value || null,
       university: (form.querySelector('[name="university"]') as HTMLInputElement)?.value || null,
@@ -109,7 +115,7 @@ export default function ProfilePage() {
               <img src={toDriveImageUrl(avatarUrl) || avatarUrl} alt="" className="w-20 h-20 rounded-full object-cover border border-black/10 dark:border-white/10" referrerPolicy="no-referrer" />
             ) : (
               <div className="w-20 h-20 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-2xl font-semibold text-gray-500">
-                {(displayProfile.fullNameEn || displayProfile.fullNameAr || user?.email)?.[0]?.toUpperCase() || "?"}
+                {(displayProfile.firstName || displayProfile.lastName || displayProfile.fullNameEn || displayProfile.fullNameAr || user?.email)?.[0]?.toUpperCase() || "?"}
               </div>
             )}
             <div className="flex flex-col gap-2">
@@ -137,12 +143,12 @@ export default function ProfilePage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">{t.fullNameAr}</label>
-            <input name="fullNameAr" defaultValue={displayProfile.fullNameAr ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+            <label className="block text-sm font-medium mb-1">{t.firstName}</label>
+            <input name="firstName" defaultValue={displayProfile.firstName ?? ""} placeholder={locale === "ar" ? "مثال: أحمد" : "e.g. Ahmed"} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">{t.fullNameEn}</label>
-            <input name="fullNameEn" defaultValue={displayProfile.fullNameEn ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+            <label className="block text-sm font-medium mb-1">{t.lastName}</label>
+            <input name="lastName" defaultValue={displayProfile.lastName ?? ""} placeholder={locale === "ar" ? "مثال: محمد" : "e.g. Mohamed"} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
           </div>
         </div>
         <div>

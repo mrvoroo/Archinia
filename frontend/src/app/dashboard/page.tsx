@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
-import { getProjectsList } from "@/lib/data-service";
+import { getProjectsList, reorderProjectsData } from "@/lib/data-service";
 import type { ProjectDoc } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PROJECT_TYPE_VALUES, PROJECT_TYPE_LABELS } from "@/lib/constants";
@@ -41,6 +41,7 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<(ProjectDoc & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
 
   const fetchProjects = useCallback(() => {
     if (!user?.id) return;
@@ -97,6 +98,22 @@ export default function DashboardPage() {
 
   function refreshList() {
     fetchProjects();
+  }
+
+  async function handleMoveProject(index: number, direction: "up" | "down") {
+    if (!user?.id || reordering) return;
+    const newOrder = [...projects];
+    const swap = direction === "up" ? index - 1 : index + 1;
+    if (swap < 0 || swap >= newOrder.length) return;
+    [newOrder[index], newOrder[swap]] = [newOrder[swap], newOrder[index]];
+    setReordering(true);
+    try {
+      await reorderProjectsData(user.id, newOrder.map((p) => p.id));
+      setProjects(newOrder);
+      saveCachedProjects(user.id, newOrder);
+    } finally {
+      setReordering(false);
+    }
   }
 
   const projectsByType = useMemo(() => {
@@ -167,6 +184,47 @@ export default function DashboardPage() {
         <p className="text-gray-500">{t.noProjects} {t.createFirst}</p>
       ) : (
         <div className="space-y-8">
+          <section>
+            <h2 className="text-lg font-semibold text-stone-700 dark:text-stone-300 mb-1">
+              {t.projectOrder}
+            </h2>
+            <p className="text-sm text-stone-500 dark:text-stone-400 mb-3">{t.projectOrderHint}</p>
+            <ul className="space-y-2">
+              {projects.map((p, index) => (
+                <li
+                  key={p.id}
+                  className="flex items-center gap-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3"
+                >
+                  <span className="text-stone-500 dark:text-stone-400 w-6 text-sm">{index + 1}.</span>
+                  <span className="flex-1 min-w-0 truncate font-medium">{p.titleEn || p.titleAr || t.untitled}</span>
+                  {!p.isPublished && <span className="text-xs text-amber-600">{t.draft}</span>}
+                  <div className="flex gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={reordering || index === 0}
+                      onClick={() => handleMoveProject(index, "up")}
+                      className="p-2 rounded-lg border border-stone-200 dark:border-stone-600 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 disabled:pointer-events-none"
+                      title={t.moveUp}
+                      aria-label={t.moveUp}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reordering || index === projects.length - 1}
+                      onClick={() => handleMoveProject(index, "down")}
+                      className="p-2 rounded-lg border border-stone-200 dark:border-stone-600 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 disabled:pointer-events-none"
+                      title={t.moveDown}
+                      aria-label={t.moveDown}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                    </button>
+                  </div>
+                  <Link href={`/dashboard/projects/${p.id}`} className="text-sm underline shrink-0">{t.edit}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
           <h2 className="text-lg font-semibold text-stone-700 dark:text-stone-300">
             {locale === "ar" ? "المشاريع حسب نوع المشروع" : "Projects by type"}
           </h2>

@@ -27,6 +27,8 @@ export type ExperienceItem = {
 export type ProfileDoc = {
   fullNameAr?: string | null;
   fullNameEn?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
   avatarUrl?: string | null;
   bio?: string | null;
   specialization?: string | null;
@@ -101,69 +103,177 @@ export type ProjectImageDoc = {
 
 const NOT_CONFIGURED = "Backend not configured (no database in this build).";
 
+// —— تخزين محلي (localStorage) للتشغيل بدون Backend/Firebase ——
+const LOCAL_STORAGE_KEY = "archinia_local_store";
+
+type StoredProject = ProjectDoc & {
+  id: string;
+  images?: (ProjectImageDoc & { id: string })[];
+  videoUrls?: ProjectVideoRow[];
+};
+
+type LocalStore = {
+  projects: StoredProject[];
+  profiles: Record<string, ProfileDoc & { id: string }>;
+};
+
+function getLocalStore(): LocalStore {
+  if (typeof window === "undefined") return { projects: [], profiles: {} };
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) return { projects: [], profiles: {} };
+    const parsed = JSON.parse(raw) as LocalStore;
+    return {
+      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+      profiles: parsed.profiles && typeof parsed.profiles === "object" ? parsed.profiles : {},
+    };
+  } catch {
+    return { projects: [], profiles: {} };
+  }
+}
+
+function setLocalStore(store: LocalStore): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(store));
+  } catch {}
+}
+
+function nextId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now() + "-" + Math.random().toString(36).slice(2, 11);
+}
+
 export async function updateUserUsername(
-  _userId: string,
-  _username: string | null,
-): Promise<void> {}
+  userId: string,
+  username: string | null,
+): Promise<void> {
+  const store = getLocalStore();
+  const profile = store.profiles[userId];
+  if (profile) {
+    store.profiles[userId] = { ...profile, username: username ?? undefined };
+    setLocalStore(store);
+  }
+}
 
 export async function getProfile(
-  _userId: string,
+  userId: string,
 ): Promise<(ProfileDoc & { id: string }) | null> {
-  return null;
+  const store = getLocalStore();
+  const p = store.profiles[userId];
+  return p ? { ...p, id: userId } : null;
 }
 
 export async function setProfile(
-  _userId: string,
-  _data: Partial<ProfileDoc>,
-): Promise<void> {}
+  userId: string,
+  data: Partial<ProfileDoc>,
+): Promise<void> {
+  const store = getLocalStore();
+  const existing = store.profiles[userId] || { id: userId };
+  store.profiles[userId] = { ...existing, ...data, id: userId };
+  setLocalStore(store);
+}
 
 export async function getProjectsByUser(
-  _userId: string,
+  userId: string,
 ): Promise<(ProjectDoc & { id: string })[]> {
-  return [];
+  const store = getLocalStore();
+  return store.projects
+    .filter((p) => p.userId === userId)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map(({ images, videoUrls, ...rest }) => rest);
 }
 
 export async function getProject(
-  _projectId: string,
-  _userId?: string,
+  projectId: string,
+  userId?: string,
 ): Promise<(ProjectDoc & { id: string }) | null> {
-  return null;
+  const store = getLocalStore();
+  const p = store.projects.find((x) => x.id === projectId);
+  if (!p) return null;
+  if (userId != null && p.userId !== userId) return null;
+  return p as ProjectDoc & { id: string };
 }
 
 export async function createProject(
-  _userId: string,
-  _data: Partial<ProjectDoc>,
+  userId: string,
+  data: Partial<ProjectDoc>,
 ): Promise<ProjectDoc & { id: string }> {
-  throw new Error(NOT_CONFIGURED);
+  const store = getLocalStore();
+  const id = nextId();
+  const count = store.projects.filter((p) => p.userId === userId).length;
+  const project: StoredProject = {
+    userId,
+    id,
+    sortOrder: count,
+    images: [],
+    videoUrls: [],
+    ...data,
+  } as StoredProject;
+  store.projects.push(project);
+  setLocalStore(store);
+  const { images, videoUrls, ...rest } = project;
+  return rest as ProjectDoc & { id: string };
 }
 
 export async function updateProject(
-  _projectId: string,
-  _userId: string,
-  _data: Partial<ProjectDoc>,
-): Promise<void> {}
+  projectId: string,
+  userId: string,
+  data: Partial<ProjectDoc>,
+): Promise<void> {
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) return;
+  const existing = store.projects[idx];
+  const { images, videoUrls, ...rest } = existing;
+  store.projects[idx] = { ...existing, ...data, id: projectId, userId, images, videoUrls };
+  setLocalStore(store);
+}
 
 export async function deleteProject(
-  _projectId: string,
-  _userId: string,
-): Promise<void> {}
+  projectId: string,
+  userId: string,
+): Promise<void> {
+  const store = getLocalStore();
+  store.projects = store.projects.filter((p) => !(p.id === projectId && p.userId === userId));
+  setLocalStore(store);
+}
+
+/** ترتيب المشاريع: projectIds بالترتيب المطلوب (الأول يظهر أولاً في البورتفوليو) */
+export async function reorderProjects(
+  userId: string,
+  projectIds: string[],
+): Promise<void> {
+  const store = getLocalStore();
+  projectIds.forEach((id, index) => {
+    const idx = store.projects.findIndex((p) => p.id === id && p.userId === userId);
+    if (idx !== -1) store.projects[idx].sortOrder = index;
+  });
+  setLocalStore(store);
+}
 
 export async function getProjectImages(
-  _projectId: string,
+  projectId: string,
 ): Promise<(ProjectImageDoc & { id: string })[]> {
-  return [];
+  const store = getLocalStore();
+  const p = store.projects.find((x) => x.id === projectId);
+  const list = p?.images ?? [];
+  return [...list].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export async function getProjectVideos(
-  _projectId: string,
+  projectId: string,
 ): Promise<ProjectVideoRow[]> {
-  return [];
+  const store = getLocalStore();
+  const p = store.projects.find((x) => x.id === projectId);
+  const list = p?.videoUrls ?? [];
+  return [...list].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
 
 export async function addProjectImage(
-  _projectId: string,
-  _userId: string,
-  _data: {
+  projectId: string,
+  userId: string,
+  data: {
     url: string;
     thumbnailUrl?: string;
     category?: string;
@@ -174,61 +284,143 @@ export async function addProjectImage(
     isCover?: boolean;
   },
 ): Promise<ProjectImageDoc & { id: string }> {
-  throw new Error(NOT_CONFIGURED);
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) throw new Error(NOT_CONFIGURED);
+  const project = store.projects[idx];
+  const images = project.images ?? [];
+  const sortOrder = images.length;
+  const newImage: ProjectImageDoc & { id: string } = {
+    id: nextId(),
+    url: data.url,
+    thumbnailUrl: data.thumbnailUrl ?? null,
+    category: data.category ?? null,
+    caption: data.caption ?? null,
+    title: data.title ?? null,
+    description: data.description ?? null,
+    imageCategory: data.imageCategory ?? null,
+    sortOrder,
+    isCover: data.isCover ?? false,
+  };
+  if (data.isCover) {
+    for (let i = 0; i < images.length; i++) {
+      images[i] = { ...images[i], isCover: false };
+    }
+  }
+  project.images = [...images, newImage];
+  setLocalStore(store);
+  return newImage;
 }
 
 export async function updateProjectImage(
-  _projectId: string,
-  _userId: string,
-  _imageId: string,
-  _data: Partial<{
+  projectId: string,
+  userId: string,
+  imageId: string,
+  data: Partial<{
     title: string | null;
     description: string | null;
     caption: string | null;
     imageCategory: string;
     isCover: boolean;
   }>,
-): Promise<void> {}
+): Promise<void> {
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) return;
+  const project = store.projects[idx];
+  const images = project.images ?? [];
+  const imgIdx = images.findIndex((i) => i.id === imageId);
+  if (imgIdx === -1) return;
+  if (data.isCover) {
+    for (let i = 0; i < images.length; i++) {
+      images[i] = { ...images[i], isCover: i === imgIdx };
+    }
+  } else {
+    images[imgIdx] = { ...images[imgIdx], ...data };
+  }
+  project.images = [...images];
+  setLocalStore(store);
+}
 
 export async function deleteProjectImage(
-  _projectId: string,
-  _userId: string,
-  _imageId: string,
-): Promise<void> {}
+  projectId: string,
+  userId: string,
+  imageId: string,
+): Promise<void> {
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) return;
+  const project = store.projects[idx];
+  project.images = (project.images ?? []).filter((i) => i.id !== imageId);
+  setLocalStore(store);
+}
 
 export async function addProjectVideo(
-  _projectId: string,
-  _userId: string,
-  _data: {
+  projectId: string,
+  userId: string,
+  data: {
     url: string;
     title?: string | null;
     description?: string | null;
     summary?: string | null;
   },
 ): Promise<ProjectVideoRow> {
-  throw new Error(NOT_CONFIGURED);
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) throw new Error(NOT_CONFIGURED);
+  const project = store.projects[idx];
+  const videoUrls = project.videoUrls ?? [];
+  const newVideo: ProjectVideoRow = {
+    id: nextId(),
+    url: data.url,
+    title: data.title ?? null,
+    description: data.description ?? null,
+    summary: data.summary ?? null,
+    sortOrder: videoUrls.length,
+  };
+  project.videoUrls = [...videoUrls, newVideo];
+  setLocalStore(store);
+  return newVideo;
 }
 
 export async function updateProjectVideo(
-  _projectId: string,
-  _userId: string,
-  _videoId: string,
-  _data: Partial<{
+  projectId: string,
+  userId: string,
+  videoId: string,
+  data: Partial<{
     url: string;
     title: string | null;
     description: string | null;
     summary: string | null;
   }>,
-): Promise<void> {}
+): Promise<void> {
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) return;
+  const project = store.projects[idx];
+  const videoUrls = project.videoUrls ?? [];
+  const vIdx = videoUrls.findIndex((v) => v.id === videoId);
+  if (vIdx === -1) return;
+  videoUrls[vIdx] = { ...videoUrls[vIdx], ...data };
+  project.videoUrls = [...videoUrls];
+  setLocalStore(store);
+}
 
 export async function deleteProjectVideo(
-  _projectId: string,
-  _userId: string,
-  _videoId: string,
-): Promise<void> {}
+  projectId: string,
+  userId: string,
+  videoId: string,
+): Promise<void> {
+  const store = getLocalStore();
+  const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
+  if (idx === -1) return;
+  const project = store.projects[idx];
+  project.videoUrls = (project.videoUrls ?? []).filter((v) => v.id !== videoId);
+  setLocalStore(store);
+}
 
 export async function getPublicPortfolioByUsername(
-  _username: string,
+  username: string,
 ): Promise<
   | {
       username: string;
@@ -240,5 +432,30 @@ export async function getPublicPortfolioByUsername(
     }
   | { error: string }
 > {
-  return { error: NOT_CONFIGURED };
+  const store = getLocalStore();
+  let userId: string | null = null;
+  let profile: (ProfileDoc & { id: string }) | null = null;
+  const profileEntry = Object.entries(store.profiles).find(
+    ([_, p]) => (p.username ?? "").toLowerCase() === username.toLowerCase()
+  );
+  if (profileEntry) {
+    userId = profileEntry[0];
+    profile = { ...profileEntry[1], id: profileEntry[0] };
+  } else if (username.toLowerCase() === "admin") {
+    userId = "local-admin";
+    profile = store.profiles["local-admin"] ? { ...store.profiles["local-admin"], id: "local-admin" } : null;
+  }
+  if (!userId) {
+    return { error: "Portfolio not found" };
+  }
+  const projects = store.projects
+    .filter((p) => p.userId === userId && p.isPublished)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((p) => ({
+      ...p,
+      id: p.id,
+      images: p.images,
+      videoUrls: p.videoUrls ?? [],
+    }));
+  return { username, profile: profile ? { ...profile, id: profile.id } : null, projects };
 }

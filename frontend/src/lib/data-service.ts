@@ -8,6 +8,7 @@ import {
   createProject,
   updateProject,
   deleteProject,
+  reorderProjects,
   addProjectImage,
   updateProjectImage,
   deleteProjectImage,
@@ -51,6 +52,10 @@ export async function updateProjectData(
 
 export async function deleteProjectData(projectId: string, userId: string): Promise<void> {
   return deleteProject(projectId, userId);
+}
+
+export async function reorderProjectsData(userId: string, projectIds: string[]): Promise<void> {
+  return reorderProjects(userId, projectIds);
 }
 
 export async function addProjectImageData(
