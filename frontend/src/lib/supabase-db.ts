@@ -444,7 +444,7 @@ export async function getPublicPortfolioByUsername(
 ): Promise<
   | {
       username: string;
-      profile: ProfileDoc | null;
+      profile: (ProfileDoc & { id: string }) | null;
       projects: (ProjectDoc & {
         id: string;
         images?: (ProjectImageDoc & { id: string })[];
