@@ -466,13 +466,31 @@ export async function getDemoPortfolio(): Promise<PublicPortfolioData | null> {
   return data as PublicPortfolioData;
 }
 
+/** Make payload Firestore-safe: no undefined, no unsupported types. */
+function toFirestoreValue(value: unknown): unknown {
+  if (value === undefined) return null;
+  if (value === null) return null;
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
+  if (Array.isArray(value)) return value.map(toFirestoreValue);
+  // Firestore Timestamp has toDate; leave it so write works. Plain Date → ISO string.
+  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof (value as { toDate: () => Date }).toDate === 'function') return value;
+  if (value instanceof Date) return value.toISOString();
+  const obj: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (v === undefined) continue;
+    obj[k] = toFirestoreValue(v);
+  }
+  return obj;
+}
+
 export async function saveDemoPortfolio(data: PublicPortfolioData, userId: string): Promise<void> {
-  // Security: Only admin can save demo portfolio
-  // Check is done in the UI, but we add a note here
   const ref = doc(db(), 'demo_portfolio', 'data');
-  await setDoc(ref, {
-    ...data,
+  const payload = toFirestoreValue({
+    username: data.username ?? '',
+    profile: data.profile ?? null,
+    projects: data.projects ?? [],
     updatedBy: userId,
-    updatedAt: serverTimestamp(),
-  }, { merge: true });
+  }) as Record<string, unknown>;
+  payload.updatedAt = serverTimestamp();
+  await setDoc(ref, payload, { merge: true });
 }

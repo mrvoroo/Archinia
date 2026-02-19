@@ -10,8 +10,13 @@ import { isAdminUser } from "@/lib/supabase-auth";
 import { getDemoPortfolio, saveDemoPortfolio } from "@/lib/supabase-db";
 import { DEMO_PORTFOLIO_DATA } from "@/lib/demo-portfolio-data";
 import type { PublicPortfolioData } from "@/lib/data-service";
+import type { ProjectImageDoc, ProjectVideoRow, ProjectPdfRow } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageBlock } from "@/components/MessageBlock";
+
+function nextId(): string {
+  return typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
+}
 
 export default function AdminDemoPage() {
   const user = useAuthStore((s) => s.user);
@@ -54,7 +59,17 @@ export default function AdminDemoPage() {
       setMessage(locale === "ar" ? "تم حفظ البورتفوليو الديمو بنجاح." : "Demo portfolio saved successfully.");
     } catch (err) {
       setMessageType("error");
-      setMessage(err instanceof Error ? err.message : (locale === "ar" ? "فشل الحفظ" : "Save failed"));
+      const msg = err instanceof Error ? err.message : String(err);
+      const isPermissionError = /permission|insufficient|PERMISSION_DENIED/i.test(msg);
+      if (isPermissionError) {
+        setMessage(
+          locale === "ar"
+            ? "صلاحيات Firestore: تأكد من نسخ محتوى الملف firestore.rules ونشره في Firebase Console → Firestore Database → Rules → Publish. راجع docs/FIREBASE_RULES.md"
+            : "Firestore permissions: Make sure you copied firestore.rules and published it in Firebase Console → Firestore Database → Rules → Publish. See docs/FIREBASE_RULES.md"
+        );
+      } else {
+        setMessage(msg || (locale === "ar" ? "فشل الحفظ" : "Save failed"));
+      }
     } finally {
       setSaving(false);
     }
@@ -271,6 +286,147 @@ export default function AdminDemoPage() {
                       className="w-full border rounded-lg px-3 py-2 bg-transparent"
                     />
                   </div>
+                </div>
+
+                {/* Images */}
+                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <h3 className="text-sm font-semibold mb-2">{locale === "ar" ? "صور المشروع" : "Project Images"}</h3>
+                  <div className="space-y-2 mb-3">
+                    {(project.images ?? []).map((img, i) => (
+                      <div key={(img as ProjectImageDoc & { id: string }).id || i} className="flex items-center gap-2 rounded border p-2 bg-gray-50 dark:bg-gray-800/50">
+                        {(img as ProjectImageDoc & { id: string }).thumbnailUrl || (img as ProjectImageDoc).url ? (
+                          <img src={((img as ProjectImageDoc & { id: string }).thumbnailUrl || (img as ProjectImageDoc).url) as string} alt="" className="w-12 h-12 object-cover rounded" />
+                        ) : null}
+                        <div className="flex-1 min-w-0">
+                          <span className="text-sm truncate block">{(img as ProjectImageDoc).caption || (img as ProjectImageDoc).url?.slice?.(0, 40) || "—"}</span>
+                          {(img as ProjectImageDoc & { isCover?: boolean }).isCover && <span className="text-xs text-green-600 dark:text-green-400">{(locale === "ar" ? "غلاف" : "Cover")}</span>}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newProjects = [...data.projects];
+                            const list = (newProjects[idx].images ?? []).filter((_, j) => j !== i);
+                            newProjects[idx] = { ...newProjects[idx], images: list };
+                            setData({ ...data, projects: newProjects });
+                          }}
+                          className="text-red-600 dark:text-red-400 text-sm px-2 py-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
+                        >
+                          {locale === "ar" ? "حذف" : "Remove"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const url = (form.querySelector('[name="imgUrl"]') as HTMLInputElement)?.value?.trim();
+                      const caption = (form.querySelector('[name="imgCaption"]') as HTMLInputElement)?.value?.trim() || "";
+                      if (!url) return;
+                      const newImg: ProjectImageDoc & { id: string; isCover?: boolean; sortOrder?: number } = {
+                        id: nextId(),
+                        url,
+                        thumbnailUrl: url,
+                        caption: caption || null,
+                        imageCategory: "facades",
+                        isCover: (project.images ?? []).length === 0,
+                        sortOrder: (project.images ?? []).length,
+                      };
+                      const newProjects = [...data.projects];
+                      newProjects[idx] = { ...project, images: [...(project.images ?? []), newImg] };
+                      setData({ ...data, projects: newProjects });
+                      form.reset();
+                    }}
+                    className="flex flex-wrap gap-2 items-end"
+                  >
+                    <input name="imgUrl" type="url" placeholder={locale === "ar" ? "رابط الصورة" : "Image URL"} className="flex-1 min-w-[180px] border rounded-lg px-3 py-2 bg-transparent text-sm" required />
+                    <input name="imgCaption" type="text" placeholder={locale === "ar" ? "تعليق (اختياري)" : "Caption (optional)"} className="flex-1 min-w-[120px] border rounded-lg px-3 py-2 bg-transparent text-sm" />
+                    <button type="submit" className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-2 text-sm">{locale === "ar" ? "إضافة صورة" : "Add image"}</button>
+                  </form>
+                </div>
+
+                {/* Videos */}
+                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <h3 className="text-sm font-semibold mb-2">{locale === "ar" ? "فيديوهات" : "Videos"}</h3>
+                  <div className="space-y-2 mb-3">
+                    {(project.videoUrls ?? []).map((v) => (
+                      <div key={v.id} className="flex items-center justify-between rounded border p-2 bg-gray-50 dark:bg-gray-800/50">
+                        <span className="text-sm truncate">{v.title || v.url?.slice?.(0, 50) || "—"}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newProjects = [...data.projects];
+                            newProjects[idx] = { ...newProjects[idx], videoUrls: (newProjects[idx].videoUrls ?? []).filter((x) => x.id !== v.id) };
+                            setData({ ...data, projects: newProjects });
+                          }}
+                          className="text-red-600 dark:text-red-400 text-sm px-2 py-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
+                        >
+                          {locale === "ar" ? "حذف" : "Remove"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const url = (form.querySelector('[name="videoUrl"]') as HTMLInputElement)?.value?.trim();
+                      const title = (form.querySelector('[name="videoTitle"]') as HTMLInputElement)?.value?.trim() || "";
+                      if (!url) return;
+                      const newVideo: ProjectVideoRow = { id: nextId(), url, title: title || null, sortOrder: (project.videoUrls ?? []).length };
+                      const newProjects = [...data.projects];
+                      newProjects[idx] = { ...project, videoUrls: [...(project.videoUrls ?? []), newVideo] };
+                      setData({ ...data, projects: newProjects });
+                      form.reset();
+                    }}
+                    className="flex flex-wrap gap-2 items-end"
+                  >
+                    <input name="videoUrl" type="url" placeholder={locale === "ar" ? "رابط الفيديو (YouTube، إلخ)" : "Video URL (YouTube, etc.)"} className="flex-1 min-w-[180px] border rounded-lg px-3 py-2 bg-transparent text-sm" required />
+                    <input name="videoTitle" type="text" placeholder={locale === "ar" ? "عنوان (اختياري)" : "Title (optional)"} className="flex-1 min-w-[120px] border rounded-lg px-3 py-2 bg-transparent text-sm" />
+                    <button type="submit" className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-2 text-sm">{locale === "ar" ? "إضافة فيديو" : "Add video"}</button>
+                  </form>
+                </div>
+
+                {/* PDFs */}
+                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <h3 className="text-sm font-semibold mb-2">{locale === "ar" ? "ملفات PDF" : "PDF files"}</h3>
+                  <div className="space-y-2 mb-3">
+                    {(project.pdfUrls ?? []).map((p) => (
+                      <div key={p.id} className="flex items-center justify-between rounded border p-2 bg-gray-50 dark:bg-gray-800/50">
+                        <span className="text-sm truncate">{p.title || p.url?.slice?.(0, 50) || "—"}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newProjects = [...data.projects];
+                            newProjects[idx] = { ...newProjects[idx], pdfUrls: (newProjects[idx].pdfUrls ?? []).filter((x) => x.id !== p.id) };
+                            setData({ ...data, projects: newProjects });
+                          }}
+                          className="text-red-600 dark:text-red-400 text-sm px-2 py-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30"
+                        >
+                          {locale === "ar" ? "حذف" : "Remove"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const url = (form.querySelector('[name="pdfUrl"]') as HTMLInputElement)?.value?.trim();
+                      const title = (form.querySelector('[name="pdfTitle"]') as HTMLInputElement)?.value?.trim() || "";
+                      if (!url) return;
+                      const newPdf: ProjectPdfRow = { id: nextId(), url, title: title || null, sortOrder: (project.pdfUrls ?? []).length };
+                      const newProjects = [...data.projects];
+                      newProjects[idx] = { ...project, pdfUrls: [...(project.pdfUrls ?? []), newPdf] };
+                      setData({ ...data, projects: newProjects });
+                      form.reset();
+                    }}
+                    className="flex flex-wrap gap-2 items-end"
+                  >
+                    <input name="pdfUrl" type="url" placeholder={locale === "ar" ? "رابط PDF (مثلاً Google Drive)" : "PDF URL (e.g. Google Drive)"} className="flex-1 min-w-[180px] border rounded-lg px-3 py-2 bg-transparent text-sm" required />
+                    <input name="pdfTitle" type="text" placeholder={locale === "ar" ? "عنوان (اختياري)" : "Title (optional)"} className="flex-1 min-w-[120px] border rounded-lg px-3 py-2 bg-transparent text-sm" />
+                    <button type="submit" className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-3 py-2 text-sm">{locale === "ar" ? "إضافة PDF" : "Add PDF"}</button>
+                  </form>
                 </div>
               </div>
             ))}
