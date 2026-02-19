@@ -199,7 +199,6 @@ export default function EditProjectPage() {
   const [savingImageId, setSavingImageId] = useState<string | null>(null);
   const [savingVideoId, setSavingVideoId] = useState<string | null>(null);
   const [addMediaError, setAddMediaError] = useState("");
-  const [saveError, setSaveError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const [saveMessageType, setSaveMessageType] = useState<"success" | "error" | null>(null);
 
@@ -249,7 +248,6 @@ export default function EditProjectPage() {
     e.preventDefault();
     if (!user?.id) return;
     setSaving(true);
-    setSaveError("");
     setSaveMessage("");
     setSaveMessageType(null);
     const timeoutMs = 52_000;
@@ -303,7 +301,6 @@ export default function EditProjectPage() {
       setSaveMessageType("error");
       const msg = err instanceof Error ? err.message : "";
       const errorMsg = msg === "NETWORK_TIMEOUT" || msg.includes("timeout") ? (locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال." : "Request timed out. Check your connection.") : msg || (locale === "ar" ? "فشل الحفظ" : "Save failed");
-      setSaveError(errorMsg);
       setSaveMessage(errorMsg);
     } finally {
       clearTimeout(safetyTimer);
@@ -511,7 +508,8 @@ export default function EditProjectPage() {
       router.replace("/dashboard");
       router.refresh();
     } catch {
-      setSaveError(locale === "ar" ? "فشل حذف المشروع" : "Failed to delete project");
+      setSaveMessageType("error");
+      setSaveMessage(locale === "ar" ? "فشل حذف المشروع" : "Failed to delete project");
     }
   }
 

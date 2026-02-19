@@ -10,22 +10,8 @@ import { isAdminUser } from "@/lib/supabase-auth";
 import { getDemoPortfolio, saveDemoPortfolio } from "@/lib/supabase-db";
 import { DEMO_PORTFOLIO_DATA } from "@/lib/demo-portfolio-data";
 import type { PublicPortfolioData } from "@/lib/data-service";
-import type { ProfileDoc, ProjectDoc, ProjectImageDoc } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageBlock } from "@/components/MessageBlock";
-import { CompletionDatePicker } from "@/components/CompletionDatePicker";
-import {
-  PROJECT_TYPE_VALUES,
-  PROJECT_TYPE_LABELS,
-  PROJECT_STYLE_VALUES,
-  PROJECT_STYLE_LABELS,
-  SOFTWARE_LIST,
-  MATERIALS_LIST,
-  AREA_UNITS,
-} from "@/lib/constants";
-
-const CATEGORIES = ["academic", "training", "personal", "competition", "real_work", "other"];
-const STATUSES = ["design", "built", "competition", "concept", "other"];
 
 export default function AdminDemoPage() {
   const user = useAuthStore((s) => s.user);

@@ -8,7 +8,7 @@ import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { getProjectsList, reorderProjectsData } from "@/lib/data-service";
 import { isAdminUser } from "@/lib/supabase-auth";
-import { getUsersList, getCompletedPortfolios, type UserInfo, type PortfolioInfo } from "@/lib/supabase-db";
+import { getUsersList, getCompletedPortfolios } from "@/lib/supabase-db";
 import type { ProjectDoc } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PROJECT_TYPE_VALUES, PROJECT_TYPE_LABELS } from "@/lib/constants";

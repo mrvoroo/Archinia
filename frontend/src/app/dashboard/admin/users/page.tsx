@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
-import { useTranslations } from "@/lib/i18n";
 import { isAdminUser } from "@/lib/supabase-auth";
 import { getUsersList, type UserInfo } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -15,7 +14,6 @@ export default function AdminUsersPage() {
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
   const locale = useLocaleStore((s) => s.locale);
-  const t = useTranslations(locale);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
