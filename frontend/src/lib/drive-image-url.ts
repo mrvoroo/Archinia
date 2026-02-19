@@ -50,6 +50,18 @@ export function toDriveVideoEmbedUrl(url: string | null | undefined): string | n
 }
 
 /**
+ * تحويل رابط PDF (مباشر أو Google Drive) إلى رابط معاينة للتضمين في iframe.
+ * Drive: نفس واجهة /preview تعمل للـ PDF.
+ */
+export function toPdfPreviewUrl(url: string | null | undefined): string {
+  if (!url || !url.trim()) return "";
+  const s = url.trim();
+  const driveId = getDriveFileId(s);
+  if (driveId) return `https://drive.google.com/file/d/${driveId}/preview`;
+  return s;
+}
+
+/**
  * استخراج رابط صورة مصغّرة (thumbnail) من رابط فيديو لعرضها تحت السلايد.
  * مدعوم: YouTube, Vimeo, Google Drive.
  */

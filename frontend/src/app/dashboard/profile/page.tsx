@@ -9,6 +9,7 @@ import { toDriveImageUrl } from "@/lib/drive-image-url";
 import type { ProfileDoc, EducationItem, CourseItem, ExperienceItem } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { CompletionDatePicker } from "@/components/CompletionDatePicker";
+import { MessageBlock } from "@/components/MessageBlock";
 
 export default function ProfilePage() {
   const user = useAuthStore((s) => s.user);
@@ -24,6 +25,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error" | null>(null);
 
   useEffect(() => {
     if (!user?.id) {
@@ -73,9 +75,11 @@ export default function ProfilePage() {
     };
     setSaving(true);
     setMessage("");
+    setMessageType(null);
     const timeoutMs = 52_000;
     const safetyTimer = setTimeout(() => {
       setSaving(false);
+      setMessageType("error");
       setMessage(locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال ثم أعد المحاولة." : "Request timed out. Check your connection and try again.");
     }, timeoutMs);
     try {
@@ -83,12 +87,22 @@ export default function ProfilePage() {
       clearTimeout(safetyTimer);
       setUser({ ...user, username: username.trim() || null });
       setProfile((p) => (p ? { ...p, ...data } : p));
-      setMessage(t.profileSaved);
+      setMessageType("success");
+      setMessage(
+        username.trim()
+          ? (locale === "ar" ? `تم الحفظ. رابط البورتفوليو: /p/${username.trim()}` : `Saved. Portfolio URL: /p/${username.trim()}`)
+          : t.profileSaved
+      );
     } catch (err) {
       clearTimeout(safetyTimer);
+      setMessageType("error");
       const msg = err instanceof Error ? err.message : "";
       if (msg === "USERNAME_TAKEN") {
         setMessage(locale === "ar" ? "رابط البورتفوليو هذا مستخدم من حساب آخر. اختر رابطاً فريداً." : "This portfolio link is already taken. Choose a unique link.");
+      } else if (msg === "USERNAME_SYNC_DENIED") {
+        setMessage(locale === "ar"
+          ? "تم حفظ الملف الشخصي لكن لم يُحفظ رابط البورتفوليو (صلاحيات Firestore). تحقق من قواعد الأمان لمجموعة users."
+          : "Profile saved but portfolio link could not be synced (Firestore permission). Check security rules for users collection.");
       } else if (msg === "NETWORK_TIMEOUT" || msg.includes("timeout") || msg.includes("TIMEOUT")) {
         setMessage(locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال ثم أعد المحاولة." : "Request timed out. Check your connection and try again.");
       } else {
@@ -106,8 +120,20 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">{t.myProfile}</h1>
       <form onSubmit={handleSubmit} className="max-w-xl space-y-4">
+        <div className="sticky top-0 z-10 -mx-4 px-4 py-3 mb-4 -mt-2 rounded-lg bg-neutral-100 dark:bg-neutral-800/95 border-b border-neutral-200 dark:border-neutral-700 shadow-sm backdrop-blur-sm space-y-3">
+          {message && (
+            <MessageBlock type={messageType === "success" ? "success" : "error"}>
+              {message}
+            </MessageBlock>
+          )}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h1 className="text-xl font-bold">{t.myProfile}</h1>
+            <button type="submit" disabled={saving} className="min-h-[44px] shrink-0 rounded-lg bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 font-medium disabled:opacity-50 shadow-sm touch-manipulation">
+              {saving ? t.saving : t.saveProfile}
+            </button>
+          </div>
+        </div>
         <div>
           <label className="block text-sm font-medium mb-1">{t.profilePicture} ({t.profilePictureHint})</label>
           <div className="flex items-center gap-4 flex-wrap">
@@ -254,9 +280,9 @@ export default function ProfilePage() {
         </div>
 
         {message && (
-          <p className={`text-sm ${message === t.profileSaved ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+          <MessageBlock type={messageType === "success" ? "success" : "error"}>
             {message}
-          </p>
+          </MessageBlock>
         )}
         <button type="submit" disabled={saving} className="rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2 font-medium disabled:opacity-50">
           {saving ? t.saving : t.saveProfile}

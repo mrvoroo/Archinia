@@ -20,8 +20,10 @@ import type {
   ProfileDoc,
   ProjectDoc,
   ProjectImageDoc,
+  ProjectPdfRow,
   ProjectVideoRow,
 } from './supabase-db';
+import type { PublicPortfolioData } from './data-service';
 
 function db() {
   const d = getFirestoreDb();
@@ -72,11 +74,16 @@ export async function setProfile(userId: string, data: Partial<ProfileDoc>): Pro
 
 // ——— Users (username only) ———
 export async function updateUserUsername(userId: string, username: string | null): Promise<void> {
-  await updateDoc(doc(db(), 'users', userId), {
-    username: username ?? null,
-    usernameLower: username ? username.trim().toLowerCase() : null,
-    updatedAt: serverTimestamp(),
-  });
+  const ref = doc(db(), 'users', userId);
+  await setDoc(
+    ref,
+    {
+      username: username ?? null,
+      usernameLower: username ? username.trim().toLowerCase() : null,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 }
 
 // ——— Projects ———
@@ -103,6 +110,75 @@ export async function getProjectsByUser(userId: string): Promise<(ProjectDoc & {
   return list;
 }
 
+// ——— Admin: Users & Portfolios ———
+export type UserInfo = {
+  id: string;
+  email: string | null;
+  username: string | null;
+  createdAt?: string | null;
+};
+
+export type PortfolioInfo = {
+  userId: string;
+  email: string | null;
+  username: string | null;
+  profileName: string | null;
+  projectsCount: number;
+  portfolioUrl: string;
+};
+
+export async function getUsersList(): Promise<UserInfo[]> {
+  const snap = await getDocs(collection(db(), 'users'));
+  return snap.docs.map((d) => {
+    const data = d.data();
+    const createdAt = data.createdAt?.toDate?.();
+    return {
+      id: d.id,
+      email: data.email ?? null,
+      username: data.username ?? null,
+      createdAt: createdAt ? createdAt.toISOString() : null,
+    };
+  });
+}
+
+export async function getCompletedPortfolios(): Promise<PortfolioInfo[]> {
+  const usersSnap = await getDocs(collection(db(), 'users'));
+  const portfolios: PortfolioInfo[] = [];
+  
+  for (const userDoc of usersSnap.docs) {
+    const userData = userDoc.data();
+    const userId = userDoc.id;
+    const username = userData.username ?? null;
+    
+    if (!username) continue;
+    
+    const profileSnap = await getDoc(doc(db(), 'profiles', userId));
+    if (!profileSnap.exists()) continue;
+    
+    const projectsSnap = await getDocs(
+      query(
+        collection(db(), 'projects'),
+        where('userId', '==', userId),
+        where('isPublished', '==', true)
+      )
+    );
+    
+    if (projectsSnap.size > 0) {
+      const profileData = profileSnap.data();
+      portfolios.push({
+        userId,
+        email: userData.email ?? null,
+        username,
+        profileName: profileData.fullNameEn || profileData.fullNameAr || null,
+        projectsCount: projectsSnap.size,
+        portfolioUrl: `/p/${username}`,
+      });
+    }
+  }
+  
+  return portfolios.sort((a, b) => (a.username || '').localeCompare(b.username || ''));
+}
+
 export async function getProject(projectId: string, userId?: string): Promise<(ProjectDoc & { id: string }) | null> {
   const ref = doc(db(), 'projects', projectId);
   const snap = await getDoc(ref);
@@ -112,7 +188,8 @@ export async function getProject(projectId: string, userId?: string): Promise<(P
   const project = projectToStore(data, snap.id);
   const images = await getProjectImages(projectId);
   const videos = (data.videoUrls as ProjectVideoRow[]) ?? [];
-  return { ...project, images, videoUrls: videos } as (ProjectDoc & { id: string });
+  const pdfUrls = (data.pdfUrls as ProjectPdfRow[]) ?? [];
+  return { ...project, images, videoUrls: videos, pdfUrls } as (ProjectDoc & { id: string });
 }
 
 export async function createProject(userId: string, data: Partial<ProjectDoc>): Promise<ProjectDoc & { id: string }> {
@@ -125,6 +202,7 @@ export async function createProject(userId: string, data: Partial<ProjectDoc>): 
     userId,
     sortOrder,
     videoUrls: [],
+    pdfUrls: [],
     ...data,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -132,6 +210,7 @@ export async function createProject(userId: string, data: Partial<ProjectDoc>): 
   payload.createdAt = serverTimestamp();
   payload.updatedAt = serverTimestamp();
   payload.videoUrls = [];
+  payload.pdfUrls = [];
   await setDoc(ref, payload);
   const { videoUrls: _v, createdAt: _c, updatedAt: _u, ...rest } = payload;
   return { ...rest, id: ref.id } as ProjectDoc & { id: string };
@@ -143,12 +222,14 @@ export async function updateProject(projectId: string, userId: string, data: Par
   if (!snap.exists() || snap.data()?.userId !== userId) return;
   const current = snap.data();
   const videoUrls = current?.videoUrls ?? [];
+  const pdfUrls = current?.pdfUrls ?? [];
   const payload = stripUndefined({
     ...data,
     updatedAt: serverTimestamp(),
   }) as Record<string, unknown>;
   payload.updatedAt = serverTimestamp();
   payload.videoUrls = data.videoUrls !== undefined ? data.videoUrls : videoUrls;
+  payload.pdfUrls = data.pdfUrls !== undefined ? data.pdfUrls : pdfUrls;
   await updateDoc(ref, payload);
 }
 
@@ -330,7 +411,7 @@ export async function getPublicPortfolioByUsername(
   | {
       username: string;
       profile: (ProfileDoc & { id: string }) | null;
-      projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[] })[];
+      projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[]; pdfUrls?: ProjectPdfRow[] })[];
     }
   | { error: string }
 > {
@@ -359,17 +440,39 @@ export async function getPublicPortfolioByUsername(
   const docsSorted = [...projectsSnap.docs].sort(
     (a, b) => ((a.data().sortOrder as number) ?? 0) - ((b.data().sortOrder as number) ?? 0)
   );
-  const projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[] })[] = [];
+  const projects: (ProjectDoc & { id: string; images?: (ProjectImageDoc & { id: string })[]; pdfUrls?: ProjectPdfRow[] })[] = [];
   for (const d of docsSorted) {
     const data = d.data();
     const images = await getProjectImages(d.id);
     const videoUrls = (data.videoUrls as ProjectVideoRow[]) ?? [];
+    const pdfUrls = (data.pdfUrls as ProjectPdfRow[]) ?? [];
     projects.push({
       ...projectToStore(data, d.id),
       id: d.id,
       images,
       videoUrls,
+      pdfUrls,
     });
   }
   return { username, profile, projects };
+}
+
+// ——— Demo Portfolio (Admin only) ———
+export async function getDemoPortfolio(): Promise<PublicPortfolioData | null> {
+  const ref = doc(db(), 'demo_portfolio', 'data');
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  return data as PublicPortfolioData;
+}
+
+export async function saveDemoPortfolio(data: PublicPortfolioData, userId: string): Promise<void> {
+  // Security: Only admin can save demo portfolio
+  // Check is done in the UI, but we add a note here
+  const ref = doc(db(), 'demo_portfolio', 'data');
+  await setDoc(ref, {
+    ...data,
+    updatedBy: userId,
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
 }

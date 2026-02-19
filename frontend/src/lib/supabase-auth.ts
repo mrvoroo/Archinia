@@ -10,9 +10,10 @@ const STORAGE_KEY = 'archinia_local_user';
 
 export const LOCAL_ADMIN_EMAIL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_LOCAL_ADMIN_EMAIL) || 'admin@local.dev';
-const LOCAL_ADMIN_PASSWORD =
+export const LOCAL_ADMIN_PASSWORD =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_LOCAL_ADMIN_PASSWORD) || 'admin';
 export const LOCAL_ADMIN_ID = 'local-admin';
+export const ADMIN_EMAIL = 'mrvoroo@gmail.com';
 
 export type AuthUser = {
   id: string;
@@ -20,7 +21,13 @@ export type AuthUser = {
   displayName: string | null;
   photoURL: string | null;
   username?: string | null;
+  isAdmin?: boolean;
 };
+
+export function isAdminUser(user: AuthUser | null): boolean {
+  if (!user?.email) return false;
+  return user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() || user.id === LOCAL_ADMIN_ID;
+}
 
 function isLocalAdminCredentials(email: string, password: string): boolean {
   const e = email.trim().toLowerCase();
@@ -43,6 +50,7 @@ export function getLocalAdminUser(): AuthUser {
     displayName: 'Local Admin',
     photoURL: null,
     username: 'admin',
+    isAdmin: true,
   };
 }
 

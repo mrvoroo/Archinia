@@ -13,22 +13,19 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { getFirebaseApp } from '@/lib/firebase';
 import { getFirestoreDb } from '@/lib/firebase';
-
-export type AuthUser = {
-  id: string;
-  email: string | null;
-  displayName: string | null;
-  photoURL: string | null;
-  username?: string | null;
-};
+import type { AuthUser } from './supabase-auth';
+import { ADMIN_EMAIL } from './supabase-auth';
 
 function mapFirebaseUser(fb: FirebaseUser, username?: string | null): AuthUser {
+  const email = fb.email ?? null;
+  const isAdmin = email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   return {
     id: fb.uid,
-    email: fb.email ?? null,
+    email,
     displayName: fb.displayName ?? null,
     photoURL: fb.photoURL ?? null,
     username: username ?? null,
+    isAdmin,
   };
 }
 
@@ -116,14 +113,12 @@ export async function signInWithGoogle(): Promise<AuthUser> {
   const provider = new GoogleAuthProvider();
   try {
     const result = await signInWithPopup(auth, provider);
+    await ensureUserAndProfile(
+      result.user.uid,
+      result.user.email ?? '',
+      null
+    );
     const username = await getUsernameFromFirestore(result.user.uid);
-    if (!username) {
-      await ensureUserAndProfile(
-        result.user.uid,
-        result.user.email ?? '',
-        null
-      );
-    }
     return mapFirebaseUser(result.user, username);
   } catch (err: unknown) {
     const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: string }).code) : '';

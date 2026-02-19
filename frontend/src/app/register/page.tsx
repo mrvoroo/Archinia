@@ -9,6 +9,7 @@ import { useTranslations } from "@/lib/i18n";
 import { isSupabaseEnabled, signUpWithEmail, signInWithGoogle } from "@/lib/supabase-auth";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { Logo } from "@/components/Logo";
+import { MessageBlock } from "@/components/MessageBlock";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function RegisterPage() {
@@ -135,12 +136,12 @@ export default function RegisterPage() {
               />
             </div>
             {error && (
-              <p className="text-sm text-red-500">
+              <MessageBlock type="error">
                 {error}
                 {error.includes("already registered") || error.includes("مسجّل مسبقاً") ? (
                   <Link href="/login" className="block mt-1 underline font-medium">{t.signIn}</Link>
                 ) : null}
-              </p>
+              </MessageBlock>
             )}
             <button
               type="submit"

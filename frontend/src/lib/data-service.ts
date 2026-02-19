@@ -3,6 +3,7 @@
 import {
   getProfile,
   setProfile,
+  updateUserUsername,
   getProjectsByUser,
   getProject,
   createProject,
@@ -27,7 +28,20 @@ export async function getProfileData(userId: string): Promise<(ProfileDoc & { id
 }
 
 export async function updateProfileData(userId: string, data: Record<string, unknown>): Promise<void> {
-  return setProfile(userId, data as Partial<ProfileDoc>);
+  const profileData = data as Partial<ProfileDoc>;
+  await setProfile(userId, profileData);
+  const usernameValue = (data.username as string)?.trim() || null;
+  if ('username' in data) {
+    try {
+      await updateUserUsername(userId, usernameValue);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes('permission') || msg.includes('Permission') || msg.includes('PERMISSION_DENIED')) {
+        throw new Error('USERNAME_SYNC_DENIED');
+      }
+      throw e;
+    }
+  }
 }
 
 export async function getProjectsList(userId: string): Promise<(ProjectDoc & { id: string })[]> {

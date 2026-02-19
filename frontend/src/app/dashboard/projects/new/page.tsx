@@ -8,6 +8,7 @@ import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { createProjectData } from "@/lib/data-service";
 import { CompletionDatePicker } from "@/components/CompletionDatePicker";
+import { MessageBlock } from "@/components/MessageBlock";
 import {
   PROJECT_TYPE_VALUES,
   PROJECT_TYPE_LABELS,
@@ -127,9 +128,15 @@ export default function NewProjectPage() {
         </p>
       </div>
 
-      <h1 className="text-2xl font-bold mb-2">{t.addProject}</h1>
-
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+        <div className="sticky top-0 z-10 -mx-2 px-4 py-3 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-800/95 border border-neutral-200 dark:border-neutral-700 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h1 className="text-xl font-bold">{t.addProject}</h1>
+            <button type="submit" disabled={loading} className="min-h-[44px] shrink-0 rounded-lg bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 font-medium disabled:opacity-50 shadow-sm touch-manipulation">
+              {loading ? t.saving : t.createProject}
+            </button>
+          </div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t.titleEnLabel}</label>
@@ -280,11 +287,7 @@ export default function NewProjectPage() {
           <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} />
           <span className="text-sm">{t.publishedVisible}</span>
         </label>
-        {error && (
-          <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">
-            <p className="text-sm text-red-600 dark:text-red-400 font-medium">{error}</p>
-          </div>
-        )}
+        {error && <MessageBlock type="error">{error}</MessageBlock>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={loading} className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 font-medium disabled:opacity-50 touch-manipulation">
             {loading ? t.saving : t.createProject}

@@ -17,9 +17,11 @@ import {
   updateProjectVideoData,
   deleteProjectVideoData,
 } from "@/lib/data-service";
-import type { ProjectDoc, ProjectImageDoc, ProjectVideoRow } from "@/lib/supabase-db";
+import type { ProjectDoc, ProjectImageDoc, ProjectPdfRow, ProjectVideoRow } from "@/lib/supabase-db";
 import { toDriveImageUrl } from "@/lib/drive-image-url";
 import { VideoEmbed } from "@/components/VideoEmbed";
+import { PdfPreview } from "@/components/PdfPreview";
+import { MessageBlock } from "@/components/MessageBlock";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { CompletionDatePicker } from "@/components/CompletionDatePicker";
 
@@ -189,12 +191,17 @@ export default function EditProjectPage() {
   const [videoDescription, setVideoDescription] = useState("");
   const [videoSummary, setVideoSummary] = useState("");
   const [addingVideo, setAddingVideo] = useState(false);
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [addingPdf, setAddingPdf] = useState(false);
   const [editingImageId, setEditingImageId] = useState<string | null>(null);
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [savingImageId, setSavingImageId] = useState<string | null>(null);
   const [savingVideoId, setSavingVideoId] = useState<string | null>(null);
   const [addMediaError, setAddMediaError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saveMessageType, setSaveMessageType] = useState<"success" | "error" | null>(null);
 
   useEffect(() => {
     if (!user?.id) {
@@ -243,10 +250,13 @@ export default function EditProjectPage() {
     if (!user?.id) return;
     setSaving(true);
     setSaveError("");
+    setSaveMessage("");
+    setSaveMessageType(null);
     const timeoutMs = 52_000;
     const safetyTimer = setTimeout(() => {
       setSaving(false);
-      setSaveError(locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال ثم أعد المحاولة." : "Request timed out. Check your connection and try again.");
+      setSaveMessageType("error");
+      setSaveMessage(locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال ثم أعد المحاولة." : "Request timed out. Check your connection and try again.");
     }, timeoutMs);
     try {
       const tags = tagsText.split(",").map((t) => t.trim()).filter(Boolean);
@@ -277,6 +287,8 @@ export default function EditProjectPage() {
         materials: materials.length ? materials : null,
       });
       clearTimeout(safetyTimer);
+      setSaveMessageType("success");
+      setSaveMessage(locale === "ar" ? "تم حفظ المشروع بنجاح." : "Project saved successfully.");
       setProject((p: ProjectWithMeta | null) => {
         const areaStr = areaValue.trim()
           ? areaValue.trim() +
@@ -288,8 +300,11 @@ export default function EditProjectPage() {
       });
     } catch (err) {
       clearTimeout(safetyTimer);
+      setSaveMessageType("error");
       const msg = err instanceof Error ? err.message : "";
-      setSaveError(msg === "NETWORK_TIMEOUT" || msg.includes("timeout") ? (locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال." : "Request timed out. Check your connection.") : msg || (locale === "ar" ? "فشل الحفظ" : "Save failed"));
+      const errorMsg = msg === "NETWORK_TIMEOUT" || msg.includes("timeout") ? (locale === "ar" ? "انتهت مهلة الطلب. تحقق من الاتصال." : "Request timed out. Check your connection.") : msg || (locale === "ar" ? "فشل الحفظ" : "Save failed");
+      setSaveError(errorMsg);
+      setSaveMessage(errorMsg);
     } finally {
       clearTimeout(safetyTimer);
       setSaving(false);
@@ -406,6 +421,40 @@ export default function EditProjectPage() {
     } catch {}
   }
 
+  async function handleAddPdf(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user?.id || !project || !pdfUrl.trim()) return;
+    setAddingPdf(true);
+    setAddMediaError("");
+    try {
+      const nextId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "pdf-" + Date.now();
+      const newPdf: ProjectPdfRow = {
+        id: nextId,
+        url: pdfUrl.trim(),
+        title: pdfTitle.trim() || null,
+        sortOrder: (project.pdfUrls?.length ?? 0),
+      };
+      await updateProjectData(id, user.id, { pdfUrls: [...(project.pdfUrls ?? []), newPdf] });
+      setProject((p: ProjectWithMeta | null) => (p ? { ...p, pdfUrls: [...(p.pdfUrls ?? []), newPdf] } : p));
+      setPdfUrl("");
+      setPdfTitle("");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (locale === "ar" ? "فشل إضافة الملف" : "Failed to add PDF");
+      setAddMediaError(msg);
+    } finally {
+      setAddingPdf(false);
+    }
+  }
+
+  async function handleRemovePdf(pdfId: string) {
+    if (!user?.id || !project) return;
+    try {
+      const next = (project.pdfUrls ?? []).filter((p) => p.id !== pdfId);
+      await updateProjectData(id, user.id, { pdfUrls: next });
+      setProject((p: ProjectWithMeta | null) => (p ? { ...p, pdfUrls: next } : p));
+    } catch {}
+  }
+
   async function handleSaveImageEdit(imageId: string, data: { title: string; description: string; caption: string; imageCategory: string; isCover: boolean }) {
     if (!user?.id) return;
     setSavingImageId(imageId);
@@ -471,9 +520,34 @@ export default function EditProjectPage() {
   return (
     <div>
       <Link href="/dashboard" className="text-sm text-gray-500 hover:underline mb-4 inline-block">{t.backToProjects}</Link>
-      <h1 className="text-2xl font-bold mb-6">{t.editProject}</h1>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+        <div className="sticky top-0 z-10 -mx-2 px-4 py-3 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-800/95 border border-neutral-200 dark:border-neutral-700 shadow-sm backdrop-blur-sm space-y-3">
+          {saveMessage && (
+            <MessageBlock type={saveMessageType === "success" ? "success" : "error"}>
+              {saveMessage}
+            </MessageBlock>
+          )}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h1 className="text-xl font-bold">{t.editProject}</h1>
+            <div className="flex items-center gap-2 shrink-0">
+              <button type="submit" disabled={saving} className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 font-medium disabled:opacity-50 shadow-sm touch-manipulation">
+                {saving ? t.saving : t.save}
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="min-h-[44px] rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 px-4 py-2.5 hover:bg-red-50 dark:hover:bg-red-950/30 touch-manipulation flex items-center gap-1.5"
+                title={locale === "ar" ? "حذف المشروع" : "Delete project"}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                </svg>
+                <span className="hidden sm:inline">{locale === "ar" ? "حذف" : "Delete"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t.titleEnLabel}</label>
@@ -678,10 +752,10 @@ export default function EditProjectPage() {
           <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} />
           <span className="text-sm">{t.publishedVisible}</span>
         </label>
-        {saveError && (
-          <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">
-            <p className="text-sm text-red-600 dark:text-red-400 font-medium">{saveError}</p>
-          </div>
+        {saveMessage && (
+          <MessageBlock type={saveMessageType === "success" ? "success" : "error"}>
+            {saveMessage}
+          </MessageBlock>
         )}
         <div className="flex flex-wrap gap-2 items-center">
           <button type="submit" disabled={saving} className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 font-medium disabled:opacity-50 touch-manipulation">
@@ -728,7 +802,7 @@ export default function EditProjectPage() {
             >
               {addingImage ? t.adding : t.addImage}
             </button>
-            {addMediaError && <p className="text-sm text-red-500 col-span-full">{addMediaError}</p>}
+            {addMediaError && <div className="col-span-full"><MessageBlock type="error">{addMediaError}</MessageBlock></div>}
           </div>
           {imageUrl.trim() && (
             <div className="rounded-lg border border-black/10 dark:border-white/10 p-2 bg-neutral-50 dark:bg-neutral-900/50">
@@ -843,11 +917,7 @@ export default function EditProjectPage() {
               {addingVideo ? t.adding : t.addVideo}
             </button>
           </div>
-          {addMediaError && (
-            <div className="w-full rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3">
-              <p className="text-sm text-red-600 dark:text-red-400 font-medium">{addMediaError}</p>
-            </div>
-          )}
+          {addMediaError && <MessageBlock type="error">{addMediaError}</MessageBlock>}
           {videoUrl.trim() && (
             <div className="rounded-lg border border-black/10 dark:border-white/10 p-2 bg-neutral-50 dark:bg-neutral-900/50">
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{locale === "ar" ? "معاينة الفيديو:" : "Video preview:"}</p>
@@ -902,6 +972,61 @@ export default function EditProjectPage() {
           </ul>
         ) : (
           <p className="text-sm text-gray-500">{t.noVideosYet}</p>
+        )}
+      </section>
+
+      <section className="mt-8 border-t pt-8">
+        <h2 className="text-lg font-semibold mb-3">{locale === "ar" ? "ملفات PDF" : "PDF documents"}</h2>
+        <p className="text-sm text-gray-500 mb-3">{locale === "ar" ? "أضف روابط ملفات PDF (مباشرة أو من Google Drive، مع مشاركة «أي شخص لديه الرابط»)." : "Add PDF links (direct or Google Drive with «Anyone with the link» sharing)."}</p>
+        <form onSubmit={handleAddPdf} className="space-y-2 mb-4">
+          <div className="flex flex-wrap gap-3">
+            <input
+              type="url"
+              value={pdfUrl}
+              onChange={(e) => setPdfUrl(e.target.value)}
+              placeholder={locale === "ar" ? "رابط PDF" : "PDF URL"}
+              className="flex-1 min-w-[200px] border rounded-lg px-3 py-2 bg-transparent"
+            />
+            <input
+              type="text"
+              value={pdfTitle}
+              onChange={(e) => setPdfTitle(e.target.value)}
+              placeholder={locale === "ar" ? "عنوان المستند" : "Document title"}
+              className="w-40 border rounded-lg px-3 py-2 bg-transparent"
+            />
+            <button
+              type="submit"
+              disabled={addingPdf || !pdfUrl.trim()}
+              className="min-h-[44px] rounded-lg bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 text-sm disabled:opacity-50 touch-manipulation"
+            >
+              {addingPdf ? (locale === "ar" ? "جاري الإضافة…" : "Adding…") : (locale === "ar" ? "إضافة PDF" : "Add PDF")}
+            </button>
+          </div>
+          {pdfUrl.trim() && (
+            <div className="rounded-lg border border-black/10 dark:border-white/10 p-2 bg-neutral-50 dark:bg-neutral-900/50">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{locale === "ar" ? "معاينة PDF:" : "PDF preview:"}</p>
+              <div className="max-w-lg">
+                <PdfPreview url={pdfUrl.trim()} title={pdfTitle.trim() || undefined} />
+              </div>
+            </div>
+          )}
+        </form>
+        {project.pdfUrls?.length ? (
+          <ul className="space-y-4">
+            {(project.pdfUrls || []).map((pdf: ProjectPdfRow) => (
+              <li key={pdf.id} className="border rounded-lg overflow-hidden">
+                <div className="flex items-center justify-between gap-2 p-2 bg-neutral-50 dark:bg-neutral-900/50 border-b">
+                  <p className="text-sm font-medium truncate">{pdf.title || pdf.url}</p>
+                  <button type="button" onClick={() => handleRemovePdf(pdf.id)} className="min-h-[40px] px-3 text-sm text-red-600 hover:underline touch-manipulation">{t.remove}</button>
+                </div>
+                <div className="p-2">
+                  <PdfPreview url={pdf.url} title={pdf.title} className="max-h-[420px]" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-500">{locale === "ar" ? "لا توجد ملفات PDF بعد." : "No PDFs yet."}</p>
         )}
       </section>
     </div>

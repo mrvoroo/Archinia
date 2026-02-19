@@ -1,5 +1,7 @@
 "use client";
 
+import { DEMO_PORTFOLIO_DATA } from './demo-portfolio-data';
+
 /**
  * نسخة بدون Supabase — نفس الـ types المستخدمة في التطبيق،
  * دوال القراءة ترجع قيم فارغة ودوال الكتابة لا تعمل (لا يوجد backend).
@@ -60,6 +62,7 @@ export type ProjectVideo = {
   summary?: string | null;
 };
 export type ProjectVideoRow = ProjectVideo & { id: string; sortOrder?: number };
+export type ProjectPdfRow = { id: string; url: string; title?: string | null; sortOrder?: number };
 export type ProjectDoc = {
   userId: string;
   titleAr?: string | null;
@@ -79,6 +82,7 @@ export type ProjectDoc = {
   designConcept?: string | null;
   tags?: string[];
   videoUrls?: ProjectVideoRow[];
+  pdfUrls?: ProjectPdfRow[];
   sortOrder?: number;
   isPublished?: boolean;
   softwareUsed?: string[] | null;
@@ -113,11 +117,13 @@ type StoredProject = ProjectDoc & {
   id: string;
   images?: (ProjectImageDoc & { id: string })[];
   videoUrls?: ProjectVideoRow[];
+  pdfUrls?: ProjectPdfRow[];
 };
 
 type LocalStore = {
   projects: StoredProject[];
   profiles: Record<string, ProfileDoc & { id: string }>;
+  demoPortfolio?: import('./data-service').PublicPortfolioData;
 };
 
 function getLocalStore(): LocalStore {
@@ -188,7 +194,63 @@ export async function getProjectsByUser(
   return store.projects
     .filter((p) => p.userId === userId)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map(({ images: _img, videoUrls: _vu, ...rest }) => rest);
+    .map(({ images: _img, videoUrls: _vu, pdfUrls: _pv, ...rest }) => rest);
+}
+
+// ——— Admin: Users & Portfolios ———
+export type UserInfo = {
+  id: string;
+  email: string | null;
+  username: string | null;
+  createdAt?: string | null;
+};
+
+export type PortfolioInfo = {
+  userId: string;
+  email: string | null;
+  username: string | null;
+  profileName: string | null;
+  projectsCount: number;
+  portfolioUrl: string;
+};
+
+export async function getUsersList(): Promise<UserInfo[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getUsersList();
+  const store = getLocalStore();
+  return Object.entries(store.profiles).map(([id, profile]) => ({
+    id,
+    email: null,
+    username: profile.username ?? null,
+    createdAt: profile.createdAt ?? null,
+  }));
+}
+
+export async function getCompletedPortfolios(): Promise<PortfolioInfo[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getCompletedPortfolios();
+  const store = getLocalStore();
+  const portfolios: PortfolioInfo[] = [];
+  
+  for (const [userId, profile] of Object.entries(store.profiles)) {
+    const username = profile.username;
+    if (!username) continue;
+    
+    const userProjects = store.projects.filter(
+      (p) => p.userId === userId && p.isPublished
+    );
+    
+    if (userProjects.length > 0) {
+      portfolios.push({
+        userId,
+        email: null,
+        username,
+        profileName: profile.fullNameEn || profile.fullNameAr || null,
+        projectsCount: userProjects.length,
+        portfolioUrl: `/p/${username}`,
+      });
+    }
+  }
+  
+  return portfolios.sort((a, b) => (a.username || '').localeCompare(b.username || ''));
 }
 
 export async function getProject(
@@ -217,11 +279,12 @@ export async function createProject(
     sortOrder: count,
     images: [],
     videoUrls: [],
+    pdfUrls: [],
     ...data,
   } as StoredProject;
   store.projects.push(project);
   setLocalStore(store);
-  const { images: _img, videoUrls: _vu, ...rest } = project;
+  const { images: _img, videoUrls: _vu, pdfUrls: _pv, ...rest } = project;
   return rest as ProjectDoc & { id: string };
 }
 
@@ -235,8 +298,9 @@ export async function updateProject(
   const idx = store.projects.findIndex((p) => p.id === projectId && p.userId === userId);
   if (idx === -1) return;
   const existing = store.projects[idx];
-  const { images, videoUrls } = existing;
-  store.projects[idx] = { ...existing, ...data, id: projectId, userId, images, videoUrls };
+  const { images, videoUrls, pdfUrls } = existing;
+  const nextPdfUrls = data.pdfUrls !== undefined ? data.pdfUrls : (pdfUrls ?? []);
+  store.projects[idx] = { ...existing, ...data, id: projectId, userId, images, videoUrls, pdfUrls: nextPdfUrls };
   setLocalStore(store);
 }
 
@@ -448,6 +512,7 @@ export async function getPublicPortfolioByUsername(
       projects: (ProjectDoc & {
         id: string;
         images?: (ProjectImageDoc & { id: string })[];
+        pdfUrls?: ProjectPdfRow[];
       })[];
     }
   | { error: string }
@@ -477,6 +542,23 @@ export async function getPublicPortfolioByUsername(
       id: p.id,
       images: p.images,
       videoUrls: p.videoUrls ?? [],
+      pdfUrls: p.pdfUrls ?? [],
     }));
   return { username, profile: profile ? { ...profile, id: profile.id } : null, projects };
+}
+
+// ——— Demo Portfolio (Admin only) ———
+export async function getDemoPortfolio(): Promise<import('./data-service').PublicPortfolioData | null> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getDemoPortfolio();
+  // Local: return saved demo or default
+  const store = getLocalStore();
+  return store.demoPortfolio || (DEMO_PORTFOLIO_DATA as unknown as import('./data-service').PublicPortfolioData);
+}
+
+export async function saveDemoPortfolio(data: import('./data-service').PublicPortfolioData, userId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).saveDemoPortfolio(data, userId);
+  // Local: save to localStorage for demo
+  const store = getLocalStore();
+  store.demoPortfolio = data;
+  setLocalStore(store);
 }

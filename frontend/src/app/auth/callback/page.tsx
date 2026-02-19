@@ -6,6 +6,7 @@ import { useLocaleStore } from "@/stores/locale-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { getCurrentAuthUser, isSupabaseEnabled } from "@/lib/supabase-auth";
 import { Logo } from "@/components/Logo";
+import { MessageBlock } from "@/components/MessageBlock";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -51,7 +52,11 @@ export default function AuthCallbackPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 bg-background">
       <Logo href="/" size="lg" />
-      <p className="text-sm text-foreground/80">{message}</p>
+      {message.includes("لم يتم") || message.includes("did not complete") ? (
+        <MessageBlock type="error">{message}</MessageBlock>
+      ) : (
+        <p className="text-sm text-foreground/80">{message}</p>
+      )}
       <div className="w-10 h-10 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" aria-hidden />
     </div>
   );

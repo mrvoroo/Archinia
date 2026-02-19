@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { toDriveImageUrl } from "@/lib/drive-image-url";
 import { ImageSlideshow } from "@/components/portfolio/ImageSlideshow";
 import { VideoSlideshow } from "@/components/portfolio/VideoSlideshow";
+import { PdfPreview } from "@/components/PdfPreview";
 import { MATERIALS_LIST, PROJECT_STYLE_LABELS } from "@/lib/constants";
 
 type ImageItem = {
@@ -41,6 +42,7 @@ type Project = {
   materialsOther?: string | null;
   images?: ImageItem[];
   videoUrls?: Array<{ url: string; title?: string | null; description?: string | null; summary?: string | null }>;
+  pdfUrls?: Array<{ id: string; url: string; title?: string | null }>;
 };
 
 type Props = {
@@ -200,6 +202,21 @@ function ProjectDetail({ project, locale, videoPaused }: { project: Project; loc
             {locale === "ar" ? "فيديوهات" : "Videos"}
           </h4>
           <VideoSlideshow videos={project.videoUrls} locale={locale} paused={videoPaused} />
+        </div>
+      )}
+
+      {project.pdfUrls && project.pdfUrls.length > 0 && (
+        <div>
+          <h4 className="text-sm font-medium text-neutral-500 dark:text-neutral-400 mb-3">
+            {locale === "ar" ? "مستندات PDF" : "PDF documents"}
+          </h4>
+          <ul className="space-y-4">
+            {project.pdfUrls.map((pdf) => (
+              <li key={pdf.id}>
+                <PdfPreview url={pdf.url} title={pdf.title} />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

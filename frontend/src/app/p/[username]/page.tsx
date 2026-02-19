@@ -6,6 +6,7 @@ import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { getPublicPortfolioData, type PublicPortfolioData } from "@/lib/data-service";
 import { DEMO_PORTFOLIO_DATA } from "@/lib/demo-portfolio-data";
+import { getDemoPortfolio } from "@/lib/supabase-db";
 import { PortfolioTemplateMinimal } from "@/components/portfolio/PortfolioTemplateMinimal";
 import { PortfolioTemplateClassic } from "@/components/portfolio/PortfolioTemplateClassic";
 import { Logo } from "@/components/Logo";
@@ -26,8 +27,19 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     if (username === "demo") {
-      setData(DEMO_PORTFOLIO_DATA as unknown as PublicPortfolioData);
-      setError(false);
+      getDemoPortfolio()
+        .then((firestoreData) => {
+          if (firestoreData) {
+            setData(firestoreData);
+          } else {
+            setData(DEMO_PORTFOLIO_DATA as unknown as PublicPortfolioData);
+          }
+          setError(false);
+        })
+        .catch(() => {
+          setData(DEMO_PORTFOLIO_DATA as unknown as PublicPortfolioData);
+          setError(false);
+        });
       return;
     }
     setError(false);
@@ -131,10 +143,15 @@ export default function PortfolioPage() {
           <h1 className="text-xl font-bold text-foreground mb-2">
             {t.portfolioNotFound}
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
             {locale === "ar"
               ? "الرابط غير صحيح أو البورتفوليو غير متاح. تحقق من الرابط أو عد للرئيسية."
               : "The link may be wrong or the portfolio is not available. Check the URL or go back home."}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
+            {locale === "ar"
+              ? "إذا جهّزت البروفايل والمشاريع: احفظ «اسم المستخدم» في الملف الشخصي، ثم افتح /p/اسمك. وتأكد من تفعيل «منشور» لكل مشروع تريده في البورتفوليو."
+              : "If you set up profile and projects: save your username in Profile, then open /p/yourname. Make sure each project you want visible is marked as Published."}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <a

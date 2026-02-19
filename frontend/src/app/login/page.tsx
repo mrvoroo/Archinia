@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
-import { isSupabaseEnabled, isLocalEnvironment, signInWithEmail, signInWithGoogle, LOCAL_ADMIN_EMAIL } from "@/lib/supabase-auth";
+import { isSupabaseEnabled, isLocalEnvironment, signInWithEmail, signInWithGoogle, LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD } from "@/lib/supabase-auth";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { Logo } from "@/components/Logo";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MessageBlock } from "@/components/MessageBlock";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,7 +49,12 @@ export default function LoginPage() {
       } else {
         msg = locale === "ar" ? "فشل تسجيل الدخول" : "Login failed";
       }
-      if (msg.toLowerCase().includes("invalid login") || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("email") || msg.toLowerCase().includes("password")) {
+      const isLocalAdminAttempt = email.trim().toLowerCase() === (LOCAL_ADMIN_EMAIL || "admin@local.dev").toLowerCase() && password === (LOCAL_ADMIN_PASSWORD || "admin");
+      if (isSupabaseEnabled && isLocalAdminAttempt) {
+        setError(locale === "ar"
+          ? "حساب الأدمن المحلي (admin@local.dev) يعمل فقط عند إيقاف Firebase. استخدم مستخدماً من Firebase (Console → Authentication → Add user) أو سجّل الدخول بـ Google."
+          : "Local admin (admin@local.dev) only works when Firebase is off. Use a Firebase user (Console → Authentication → Add user) or sign in with Google.");
+      } else if (msg.toLowerCase().includes("invalid login") || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("email") || msg.toLowerCase().includes("password")) {
         setError(locale === "ar" ? "البريد أو كلمة المرور غير صحيحة." : "Invalid email or password.");
       } else if (msg.includes("not configured") && !isSupabaseEnabled) {
         setError(locale === "ar" ? `Firebase غير مفعّل. للتجربة المحلية استخدم: ${LOCAL_ADMIN_EMAIL} / admin` : `Firebase not configured. For local use: ${LOCAL_ADMIN_EMAIL} / admin`);
@@ -125,7 +131,7 @@ export default function LoginPage() {
                 className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-transparent"
               />
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <MessageBlock type="error">{error}</MessageBlock>}
             <button
               type="submit"
               disabled={loading}
