@@ -82,6 +82,32 @@ npm run dev
 
 ---
 
+## قبل الرفع إلى GitHub | Before Push to GitHub
+
+لتجنب فشل النشر (مثل Render)، **شغّل البناء قبل أي رفع:**
+
+```bash
+cd frontend
+npm run build
+```
+
+إذا نجح البناء، ارفع التغييرات. لتفعيل فحص البناء تلقائياً قبل كل رفع، انسخ الـ hook:
+`copy scripts\pre-push.hook .git\hooks\pre-push` (Windows) أو
+`cp scripts/pre-push.hook .git/hooks/pre-push && chmod +x .git/hooks/pre-push` (Mac/Linux).
+
+To avoid deploy failures (e.g. on Render), **run the build before any push:**
+
+```bash
+cd frontend
+npm run build
+```
+
+If the build succeeds, push your changes. To enable the check automatically before each push, install the hook:
+`copy scripts\pre-push.hook .git\hooks\pre-push` (Windows) or
+`cp scripts/pre-push.hook .git/hooks/pre-push && chmod +x .git/hooks/pre-push` (Mac/Linux).
+
+---
+
 ## الوثائق | Documentation
 
 - [المواصفات الكاملة](PROJECT_SPEC.md)

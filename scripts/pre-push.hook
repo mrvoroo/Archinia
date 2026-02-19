@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run frontend build before push. Prevents deploy failures (e.g. on Render).
+# To install: cp scripts/pre-push.hook .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+set -e
+echo "Running npm run build in frontend before push..."
+cd frontend && npm run build
+echo "Build OK. Pushing..."
