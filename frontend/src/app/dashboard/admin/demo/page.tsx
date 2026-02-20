@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/auth-store";
@@ -295,7 +296,14 @@ export default function AdminDemoPage() {
                     {(project.images ?? []).map((img, i) => (
                       <div key={(img as ProjectImageDoc & { id: string }).id || i} className="flex items-center gap-2 rounded border p-2 bg-gray-50 dark:bg-gray-800/50">
                         {(img as ProjectImageDoc & { id: string }).thumbnailUrl || (img as ProjectImageDoc).url ? (
-                          <img src={((img as ProjectImageDoc & { id: string }).thumbnailUrl || (img as ProjectImageDoc).url) as string} alt="" className="w-12 h-12 object-cover rounded" />
+                          <Image
+                            src={((img as ProjectImageDoc & { id: string }).thumbnailUrl || (img as ProjectImageDoc).url) as string}
+                            alt=""
+                            width={48}
+                            height={48}
+                            className="w-12 h-12 object-cover rounded shrink-0"
+                            unoptimized
+                          />
                         ) : null}
                         <div className="flex-1 min-w-0">
                           <span className="text-sm truncate block">{(img as ProjectImageDoc).caption || (img as ProjectImageDoc).url?.slice?.(0, 40) || "—"}</span>
