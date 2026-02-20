@@ -73,13 +73,34 @@ export async function setProfile(userId: string, data: Partial<ProfileDoc>): Pro
 }
 
 // ——— Users (username only) ———
+/** Check if a different user already has this username (case-insensitive). */
+async function isUsernameTakenByOther(normalized: string, currentUserId: string): Promise<boolean> {
+  const q = query(
+    collection(db(), 'users'),
+    where('usernameLower', '==', normalized)
+  );
+  const snap = await getDocs(q);
+  for (const d of snap.docs) {
+    if (d.id !== currentUserId) return true;
+  }
+  return false;
+}
+
 export async function updateUserUsername(userId: string, username: string | null): Promise<void> {
+  const trimmed = username?.trim() || null;
+  const normalized = trimmed ? trimmed.toLowerCase() : '';
+
+  if (normalized) {
+    const taken = await isUsernameTakenByOther(normalized, userId);
+    if (taken) throw new Error('USERNAME_TAKEN');
+  }
+
   const ref = doc(db(), 'users', userId);
   await setDoc(
     ref,
     {
-      username: username ?? null,
-      usernameLower: username ? username.trim().toLowerCase() : null,
+      username: trimmed ?? null,
+      usernameLower: normalized || null,
       updatedAt: serverTimestamp(),
     },
     { merge: true }

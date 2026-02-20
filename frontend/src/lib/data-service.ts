@@ -29,19 +29,23 @@ export async function getProfileData(userId: string): Promise<(ProfileDoc & { id
 
 export async function updateProfileData(userId: string, data: Record<string, unknown>): Promise<void> {
   const profileData = data as Partial<ProfileDoc>;
-  await setProfile(userId, profileData);
   const usernameValue = (data.username as string)?.trim() || null;
+
+  // Update users collection first (source of truth for login). If this fails (e.g. USERNAME_TAKEN), we don't update profile.
   if ('username' in data) {
     try {
       await updateUserUsername(userId, usernameValue);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (msg === 'USERNAME_TAKEN') throw new Error('USERNAME_TAKEN');
       if (msg.includes('permission') || msg.includes('Permission') || msg.includes('PERMISSION_DENIED')) {
         throw new Error('USERNAME_SYNC_DENIED');
       }
       throw e;
     }
   }
+
+  await setProfile(userId, profileData);
 }
 
 export async function getProjectsList(userId: string): Promise<(ProjectDoc & { id: string })[]> {

@@ -158,10 +158,20 @@ export async function updateUserUsername(
   username: string | null,
 ): Promise<void> {
   if (USE_FIRESTORE) return (await import("./firestore-db")).updateUserUsername(userId, username);
+  const trimmed = username?.trim() || null;
+  if (trimmed) {
+    const normalized = trimmed.toLowerCase();
+    const store = getLocalStore();
+    for (const [uid, p] of Object.entries(store.profiles)) {
+      if (uid !== userId && (p.username ?? "").toLowerCase() === normalized) {
+        throw new Error("USERNAME_TAKEN");
+      }
+    }
+  }
   const store = getLocalStore();
   const profile = store.profiles[userId];
   if (profile) {
-    store.profiles[userId] = { ...profile, username: username ?? undefined };
+    store.profiles[userId] = { ...profile, username: trimmed ?? undefined };
     setLocalStore(store);
   }
 }

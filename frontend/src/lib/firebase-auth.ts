@@ -32,9 +32,13 @@ function mapFirebaseUser(fb: FirebaseUser, username?: string | null): AuthUser {
 async function getUsernameFromFirestore(uid: string): Promise<string | null> {
   const db = getFirestoreDb();
   if (!db) return null;
-  const snap = await getDoc(doc(db, "users", uid));
-  const data = snap.data();
-  return (data?.username as string) ?? null;
+  const userSnap = await getDoc(doc(db, "users", uid));
+  const userData = userSnap.data();
+  const fromUsers = (userData?.username as string)?.trim() || null;
+  if (fromUsers) return fromUsers;
+  const profileSnap = await getDoc(doc(db, "profiles", uid));
+  const profileData = profileSnap.data();
+  return (profileData?.username as string)?.trim() || null;
 }
 
 async function ensureUserAndProfile(
@@ -45,17 +49,16 @@ async function ensureUserAndProfile(
   const db = getFirestoreDb();
   if (!db) return;
   const now = serverTimestamp();
-  await setDoc(
-    doc(db, "users", uid),
-    {
-      email,
-      username: username ?? null,
-      usernameLower: username ? username.trim().toLowerCase() : null,
-      createdAt: now,
-      updatedAt: now,
-    },
-    { merge: true },
-  );
+  const userRef = doc(db, "users", uid);
+  const userSnap = await getDoc(userRef);
+  const payload: Record<string, unknown> = { email, updatedAt: now };
+  if (!userSnap.exists()) payload.createdAt = now;
+  if (username !== undefined && username !== null) {
+    const trimmed = username.trim() || null;
+    payload.username = trimmed;
+    payload.usernameLower = trimmed ? trimmed.toLowerCase() : null;
+  }
+  await setDoc(userRef, payload, { merge: true });
   const profileRef = doc(db, "profiles", uid);
   const profileSnap = await getDoc(profileRef);
   if (!profileSnap.exists()) {
