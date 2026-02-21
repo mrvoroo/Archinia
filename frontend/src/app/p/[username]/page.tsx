@@ -30,7 +30,19 @@ export default function PortfolioPage() {
       getDemoPortfolio()
         .then((firestoreData) => {
           if (firestoreData) {
-            setData(firestoreData);
+            // Static order is canonical; Firestore data overrides individual project fields.
+            // Firestore-only projects (not in static) are appended at the end.
+            const staticProjects = DEMO_PORTFOLIO_DATA.projects as unknown as PublicPortfolioData["projects"];
+            const firestoreProjects: PublicPortfolioData["projects"] = Array.isArray(firestoreData.projects) ? firestoreData.projects : [];
+            const firestoreMap = new Map(firestoreProjects.map((p) => [p.id, p]));
+            const staticIds = new Set(staticProjects.map((p) => p.id));
+            const merged = [
+              // Static projects in their defined order, with Firestore data taking priority if exists
+              ...staticProjects.map((p) => firestoreMap.get(p.id) ?? p),
+              // Firestore-only projects (admin added, not in static) appended at end
+              ...firestoreProjects.filter((p) => !staticIds.has(p.id)),
+            ];
+            setData({ ...firestoreData, projects: merged });
           } else {
             setData(DEMO_PORTFOLIO_DATA as unknown as PublicPortfolioData);
           }
