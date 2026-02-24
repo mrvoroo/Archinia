@@ -11,7 +11,7 @@ export default function GlobalError({
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui", minHeight: "100vh", display: "flex", flexDirection: "column", background: "#fafafa" }}>
         <div style={{ padding: "1rem 1.5rem", borderBottom: "1px solid #e5e5e5", display: "flex", justifyContent: "center" }}>
-          <a href="/" style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em", color: "inherit", textDecoration: "none" }}>Archinia</a>
+          <a href="/" style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em", color: "inherit", textDecoration: "none" }}>Archfolio</a>
         </div>
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem", textAlign: "center" }}>
         <div style={{ maxWidth: "28rem" }}>

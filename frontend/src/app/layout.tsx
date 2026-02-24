@@ -31,7 +31,7 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "Archinia | منصة بورتفوليو المعماريين",
+  title: "Archfolio | منصة بورتفوليو المعماريين",
   description: "منصة لإنشاء معارض أعمال احترافية للمهندسين المعماريين ومهندسي التخطيط",
   icons: { icon: "/Logo.png", apple: "/Logo.png" },
 };

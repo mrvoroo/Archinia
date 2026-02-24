@@ -14,6 +14,8 @@ import {
   orderBy,
   serverTimestamp,
   writeBatch,
+  onSnapshot,
+  arrayUnion,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firebase';
 import type {
@@ -514,4 +516,224 @@ export async function saveDemoPortfolio(data: PublicPortfolioData, userId: strin
   }) as Record<string, unknown>;
   payload.updatedAt = serverTimestamp();
   await setDoc(ref, payload, { merge: true });
+}
+
+// ——— Static Pages (About / Privacy / Contact / FAQ) ———
+
+export type StaticPageBlock =
+  | { type: 'text'; content: string }
+  | { type: 'image'; url: string; caption?: string }
+  | { type: 'heading'; content: string }
+  | { type: 'link'; label: string; url: string };
+
+export type FaqItem = {
+  id: string;
+  questionAr: string;
+  questionEn: string;
+  blocks: StaticPageBlock[];
+};
+
+export type StaticPageDoc = {
+  slug: 'about' | 'privacy' | 'contact';
+  titleAr: string;
+  titleEn: string;
+  blocks: StaticPageBlock[];
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+};
+
+export type FaqPageDoc = {
+  titleAr: string;
+  titleEn: string;
+  items: FaqItem[];
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+};
+
+export async function getStaticPage(slug: 'about' | 'privacy' | 'contact'): Promise<StaticPageDoc | null> {
+  const snap = await getDoc(doc(db(), 'static_pages', slug));
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  return { ...data, slug } as StaticPageDoc;
+}
+
+export async function saveStaticPage(slug: 'about' | 'privacy' | 'contact', data: Omit<StaticPageDoc, 'slug' | 'updatedAt' | 'updatedBy'>, userId: string): Promise<void> {
+  const ref = doc(db(), 'static_pages', slug);
+  const payload = toFirestoreValue({ ...data, slug, updatedBy: userId }) as Record<string, unknown>;
+  payload.updatedAt = serverTimestamp();
+  await setDoc(ref, payload, { merge: true });
+}
+
+export async function getFaqPage(): Promise<FaqPageDoc | null> {
+  const snap = await getDoc(doc(db(), 'static_pages', 'faq'));
+  if (!snap.exists()) return null;
+  return snap.data() as FaqPageDoc;
+}
+
+export async function saveFaqPage(data: Omit<FaqPageDoc, 'updatedAt' | 'updatedBy'>, userId: string): Promise<void> {
+  const ref = doc(db(), 'static_pages', 'faq');
+  const payload = toFirestoreValue({ ...data, updatedBy: userId }) as Record<string, unknown>;
+  payload.updatedAt = serverTimestamp();
+  await setDoc(ref, payload, { merge: true });
+}
+
+// ——— Contact Messages ———
+
+export type ContactSubject = 'inquiry' | 'technical' | 'suggestion' | 'report';
+
+export type ThreadEntry = {
+  sender: 'admin' | 'user';
+  text: string;
+  sentAt: string | null;
+};
+
+export type ContactMessage = {
+  id: string;
+  name: string;
+  email: string;
+  subject: ContactSubject;
+  message: string;
+  isRead: boolean;
+  createdAt: string | null;
+  replies: ThreadEntry[];
+  hasUnreadAdminReply: boolean;
+  hasUnreadUserReply: boolean;
+  // Legacy fields kept for backward-compat read (old docs in Firestore)
+  adminReply?: { text: string; sentAt: string | null } | null;
+  userReply?: { text: string; sentAt: string | null } | null;
+  adminReplyRead?: boolean;
+};
+
+export async function saveContactMessage(data: Omit<ContactMessage, 'id' | 'isRead' | 'createdAt'>): Promise<string> {
+  const ref = await addDoc(collection(db(), 'contact_messages'), {
+    ...data,
+    isRead: false,
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+function parseTimestamp(val: unknown): string | null {
+  if (!val) return null;
+  if (typeof (val as { toDate?: () => Date }).toDate === 'function') {
+    return (val as { toDate: () => Date }).toDate().toISOString();
+  }
+  if (typeof val === 'string') return val;
+  return null;
+}
+
+function docToContactMessage(d: { id: string; data: () => Record<string, unknown> }): ContactMessage {
+  const data = d.data();
+
+  // Parse new replies array
+  const rawReplies = Array.isArray(data.replies) ? (data.replies as Record<string, unknown>[]) : [];
+  const replies: ThreadEntry[] = rawReplies.map((r) => ({
+    sender: (r.sender as 'admin' | 'user') ?? 'admin',
+    text: (r.text as string) ?? '',
+    sentAt: parseTimestamp(r.sentAt),
+  }));
+
+  // Migrate legacy adminReply / userReply into replies if replies is empty
+  if (replies.length === 0) {
+    const legacyAdmin = data.adminReply as { text?: string; sentAt?: unknown } | null;
+    const legacyUser = data.userReply as { text?: string; sentAt?: unknown } | null;
+    if (legacyAdmin?.text) {
+      replies.push({ sender: 'admin', text: legacyAdmin.text, sentAt: parseTimestamp(legacyAdmin.sentAt) });
+    }
+    if (legacyUser?.text) {
+      replies.push({ sender: 'user', text: legacyUser.text, sentAt: parseTimestamp(legacyUser.sentAt) });
+    }
+  }
+
+  const lastAdminReply = [...replies].reverse().find((r) => r.sender === 'admin') ?? null;
+  const lastUserReply = [...replies].reverse().find((r) => r.sender === 'user') ?? null;
+
+  return {
+    id: d.id,
+    name: (data.name as string) ?? '',
+    email: (data.email as string) ?? '',
+    subject: (data.subject as ContactSubject) ?? 'inquiry',
+    message: (data.message as string) ?? '',
+    isRead: (data.isRead as boolean) ?? false,
+    createdAt: parseTimestamp(data.createdAt),
+    replies,
+    hasUnreadAdminReply: (data.hasUnreadAdminReply as boolean) ?? false,
+    hasUnreadUserReply: (data.hasUnreadUserReply as boolean) ?? false,
+    // Keep legacy fields for any code still referencing them
+    adminReply: lastAdminReply ? { text: lastAdminReply.text, sentAt: lastAdminReply.sentAt } : null,
+    userReply: lastUserReply ? { text: lastUserReply.text, sentAt: lastUserReply.sentAt } : null,
+    adminReplyRead: !(data.hasUnreadAdminReply as boolean),
+  };
+}
+
+export async function getContactMessages(): Promise<ContactMessage[]> {
+  const snap = await getDocs(
+    query(collection(db(), 'contact_messages'), orderBy('createdAt', 'desc'))
+  );
+  return snap.docs.map((d) => docToContactMessage({ id: d.id, data: () => d.data() as Record<string, unknown> }));
+}
+
+export function subscribeContactMessages(
+  callback: (messages: ContactMessage[]) => void
+): () => void {
+  const q = query(collection(db(), 'contact_messages'), orderBy('createdAt', 'desc'));
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => docToContactMessage({ id: d.id, data: () => d.data() as Record<string, unknown> })));
+  });
+}
+
+export function subscribeContactMessagesByIds(
+  ids: string[],
+  callback: (messages: ContactMessage[]) => void
+): () => void {
+  if (ids.length === 0) { callback([]); return () => {}; }
+  const q = query(
+    collection(db(), 'contact_messages'),
+    where('__name__', 'in', ids.slice(0, 10))
+  );
+  return onSnapshot(q, (snap) => {
+    const msgs = snap.docs
+      .map((d) => docToContactMessage({ id: d.id, data: () => d.data() as Record<string, unknown> }))
+      .sort((a, b) => {
+        if (!a.createdAt || !b.createdAt) return 0;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    callback(msgs);
+  });
+}
+
+export async function saveUserReply(messageId: string, replyText: string): Promise<void> {
+  await updateDoc(doc(db(), 'contact_messages', messageId), {
+    replies: arrayUnion({ sender: 'user', text: replyText, sentAt: new Date().toISOString() }),
+    hasUnreadAdminReply: true,
+    // Clear legacy field
+    userReply: null,
+  });
+}
+
+export async function markAdminReplyRead(messageId: string): Promise<void> {
+  await updateDoc(doc(db(), 'contact_messages', messageId), { hasUnreadAdminReply: false });
+}
+
+export async function markMessageRead(messageId: string): Promise<void> {
+  await updateDoc(doc(db(), 'contact_messages', messageId), { isRead: true });
+}
+
+export async function deleteContactMessage(messageId: string): Promise<void> {
+  await deleteDoc(doc(db(), 'contact_messages', messageId));
+}
+
+export type AdminReply = {
+  text: string;
+  sentAt: string | null;
+};
+
+export async function replyToContactMessage(messageId: string, replyText: string): Promise<void> {
+  await updateDoc(doc(db(), 'contact_messages', messageId), {
+    replies: arrayUnion({ sender: 'admin', text: replyText, sentAt: new Date().toISOString() }),
+    isRead: true,
+    hasUnreadUserReply: true,
+    // Clear legacy field
+    adminReply: null,
+  });
 }

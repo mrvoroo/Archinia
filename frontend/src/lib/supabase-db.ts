@@ -107,11 +107,10 @@ export type ProjectImageDoc = {
 
 const NOT_CONFIGURED = "Backend not configured (no database in this build).";
 
-const USE_FIRESTORE =
-  typeof process !== "undefined" && !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const USE_FIRESTORE = !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
 // —— تخزين محلي (localStorage) للتشغيل بدون Backend/Firebase ——
-const LOCAL_STORAGE_KEY = "archinia_local_store";
+const LOCAL_STORAGE_KEY = "archfolio_local_store";
 
 type StoredProject = ProjectDoc & {
   id: string;
@@ -567,8 +566,167 @@ export async function getDemoPortfolio(): Promise<import('./data-service').Publi
 
 export async function saveDemoPortfolio(data: import('./data-service').PublicPortfolioData, userId: string): Promise<void> {
   if (USE_FIRESTORE) return (await import("./firestore-db")).saveDemoPortfolio(data, userId);
-  // Local: save to localStorage for demo
   const store = getLocalStore();
   store.demoPortfolio = data;
   setLocalStore(store);
+}
+
+// ——— Static Pages ———
+export type { StaticPageDoc, StaticPageBlock, FaqItem, FaqPageDoc } from './firestore-db';
+
+export async function getStaticPage(slug: 'about' | 'privacy' | 'contact'): Promise<import('./firestore-db').StaticPageDoc | null> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getStaticPage(slug);
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(`archfolio_static_${slug}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+export async function saveStaticPage(slug: 'about' | 'privacy' | 'contact', data: Omit<import('./firestore-db').StaticPageDoc, 'slug' | 'updatedAt' | 'updatedBy'>, userId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).saveStaticPage(slug, data, userId);
+  if (typeof window === "undefined") return;
+  localStorage.setItem(`archfolio_static_${slug}`, JSON.stringify({ ...data, slug, updatedBy: userId, updatedAt: new Date().toISOString() }));
+}
+
+export async function getFaqPage(): Promise<import('./firestore-db').FaqPageDoc | null> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getFaqPage();
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem('archfolio_static_faq');
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+export async function saveFaqPage(data: Omit<import('./firestore-db').FaqPageDoc, 'updatedAt' | 'updatedBy'>, userId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).saveFaqPage(data, userId);
+  if (typeof window === "undefined") return;
+  localStorage.setItem('archfolio_static_faq', JSON.stringify({ ...data, updatedBy: userId, updatedAt: new Date().toISOString() }));
+}
+
+// ——— Contact Messages ———
+export type { ContactMessage, ContactSubject } from './firestore-db';
+
+export async function saveContactMessage(data: Omit<import('./firestore-db').ContactMessage, 'id' | 'isRead' | 'createdAt'>): Promise<string> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).saveContactMessage(data);
+  if (typeof window === "undefined") return '';
+  const id = nextId();
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift({ ...data, id, isRead: false, createdAt: new Date().toISOString(), replies: [], hasUnreadAdminReply: false, hasUnreadUserReply: false });
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(list));
+  } catch {}
+  return id;
+}
+
+export async function getContactMessages(): Promise<import('./firestore-db').ContactMessage[]> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).getContactMessages();
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+export async function markMessageRead(messageId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).markMessageRead(messageId);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    const updated = list.map((m: import('./firestore-db').ContactMessage) =>
+      m.id === messageId ? { ...m, isRead: true } : m
+    );
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(updated));
+  } catch {}
+}
+
+export async function deleteContactMessage(messageId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).deleteContactMessage(messageId);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(
+      list.filter((m: import('./firestore-db').ContactMessage) => m.id !== messageId)
+    ));
+  } catch {}
+}
+
+export async function replyToContactMessage(messageId: string, replyText: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).replyToContactMessage(messageId, replyText);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    const updated = list.map((m: import('./firestore-db').ContactMessage) =>
+      m.id === messageId
+        ? { ...m, isRead: true, replies: [...(m.replies ?? []), { sender: 'admin', text: replyText, sentAt: new Date().toISOString() }], hasUnreadUserReply: true }
+        : m
+    );
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(updated));
+  } catch {}
+}
+
+export async function saveUserReply(messageId: string, replyText: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).saveUserReply(messageId, replyText);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    const updated = list.map((m: import('./firestore-db').ContactMessage) =>
+      m.id === messageId
+        ? { ...m, replies: [...(m.replies ?? []), { sender: 'user', text: replyText, sentAt: new Date().toISOString() }], hasUnreadAdminReply: true }
+        : m
+    );
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(updated));
+  } catch {}
+}
+
+export async function markAdminReplyRead(messageId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).markAdminReplyRead(messageId);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    const updated = list.map((m: import('./firestore-db').ContactMessage) =>
+      m.id === messageId ? { ...m, hasUnreadAdminReply: false } : m
+    );
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(updated));
+  } catch {}
+}
+
+export function subscribeContactMessages(
+  callback: (messages: import('./firestore-db').ContactMessage[]) => void
+): () => void {
+  if (USE_FIRESTORE) {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    import('./firestore-db').then((m) => {
+      if (cancelled) return;
+      unsub = m.subscribeContactMessages(callback);
+    });
+    return () => { cancelled = true; unsub?.(); };
+  }
+  getContactMessages().then(callback).catch(() => callback([]));
+  return () => {};
+}
+
+export function subscribeContactMessagesByIds(
+  ids: string[],
+  callback: (messages: import('./firestore-db').ContactMessage[]) => void
+): () => void {
+  if (USE_FIRESTORE) {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    import('./firestore-db').then((m) => {
+      if (cancelled) return;
+      unsub = m.subscribeContactMessagesByIds(ids, callback);
+    });
+    return () => { cancelled = true; unsub?.(); };
+  }
+  if (ids.length === 0) { callback([]); return () => {}; }
+  getContactMessages().then((all) => callback(all.filter((m) => ids.includes(m.id)))).catch(() => callback([]));
+  return () => {};
 }

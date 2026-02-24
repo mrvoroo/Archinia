@@ -15,7 +15,7 @@ const sizeClasses = {
   xl: "text-4xl sm:text-5xl",
 };
 
-const LOGO_NAME = "Archinia";
+const LOGO_NAME = "Archfolio";
 
 export function Logo({ href = "/", size = "lg", className = "" }: LogoProps) {
   const text = (
@@ -32,7 +32,7 @@ export function Logo({ href = "/", size = "lg", className = "" }: LogoProps) {
       <Link
         href={href}
         className="inline-flex items-center shrink-0 hover:opacity-90 transition-opacity"
-        aria-label={isExternal ? "External link" : "Archinia – Home"}
+        aria-label={isExternal ? "External link" : "Archfolio – Home"}
         {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         {text}

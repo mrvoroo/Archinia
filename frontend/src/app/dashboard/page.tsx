@@ -8,7 +8,7 @@ import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
 import { getProjectsList, reorderProjectsData } from "@/lib/data-service";
 import { isAdminUser } from "@/lib/supabase-auth";
-import { getUsersList, getCompletedPortfolios } from "@/lib/supabase-db";
+import { getUsersList, getCompletedPortfolios, getContactMessages } from "@/lib/supabase-db";
 import type { ProjectDoc } from "@/lib/supabase-db";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PROJECT_TYPE_VALUES, PROJECT_TYPE_LABELS } from "@/lib/constants";
@@ -46,6 +46,7 @@ export default function DashboardPage() {
   const [reordering, setReordering] = useState(false);
   const [usersCount, setUsersCount] = useState<number | null>(null);
   const [portfoliosCount, setPortfoliosCount] = useState<number | null>(null);
+  const [unreadMessages, setUnreadMessages] = useState<number | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
 
   const fetchProjects = useCallback(() => {
@@ -87,14 +88,16 @@ export default function DashboardPage() {
     // Load admin stats
     if (isAdminUser(user)) {
       setLoadingStats(true);
-      Promise.all([getUsersList(), getCompletedPortfolios()])
-        .then(([users, portfolios]) => {
+      Promise.all([getUsersList(), getCompletedPortfolios(), getContactMessages()])
+        .then(([users, portfolios, msgs]) => {
           setUsersCount(users.length);
           setPortfoliosCount(portfolios.length);
+          setUnreadMessages(msgs.filter((m) => !m.isRead).length);
         })
         .catch(() => {
           setUsersCount(null);
           setPortfoliosCount(null);
+          setUnreadMessages(null);
         })
         .finally(() => setLoadingStats(false));
     }
@@ -172,7 +175,7 @@ export default function DashboardPage() {
     <div>
       <h1 className="text-2xl font-bold mb-2">{t.myProjects}</h1>
       {isAdminUser(user) && (
-        <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           <Link
             href="/dashboard/admin/users"
             className="block rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-4 hover:bg-blue-100 dark:hover:bg-blue-950/50 transition-colors"
@@ -181,7 +184,7 @@ export default function DashboardPage() {
               {locale === "ar" ? "عدد المستخدمين المسجلين" : "Registered Users"}
             </div>
             <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
-              {loadingStats ? (locale === "ar" ? "جاري التحميل..." : "Loading...") : usersCount ?? "-"}
+              {loadingStats ? "..." : usersCount ?? "-"}
             </div>
             <div className="text-xs text-blue-500 dark:text-blue-500 mt-1">
               {locale === "ar" ? "اضغط لعرض الإيميلات" : "Click to view emails"}
@@ -195,10 +198,29 @@ export default function DashboardPage() {
               {locale === "ar" ? "البورتفوليو المكتملة" : "Completed Portfolios"}
             </div>
             <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {loadingStats ? (locale === "ar" ? "جاري التحميل..." : "Loading...") : portfoliosCount ?? "-"}
+              {loadingStats ? "..." : portfoliosCount ?? "-"}
             </div>
             <div className="text-xs text-green-500 dark:text-green-500 mt-1">
               {locale === "ar" ? "اضغط لعرض البورتفوليو" : "Click to view portfolios"}
+            </div>
+          </Link>
+          <Link
+            href="/dashboard/admin/messages"
+            className="block rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 hover:bg-amber-100 dark:hover:bg-amber-950/50 transition-colors"
+          >
+            <div className="text-sm text-amber-600 dark:text-amber-400 mb-1 flex items-center gap-2">
+              {locale === "ar" ? "رسائل التواصل" : "Contact Messages"}
+              {(unreadMessages ?? 0) > 0 && (
+                <span className="bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold leading-none">
+                  {unreadMessages}
+                </span>
+              )}
+            </div>
+            <div className="text-2xl font-bold text-amber-700 dark:text-amber-300">
+              {loadingStats ? "..." : unreadMessages === null ? "-" : unreadMessages > 0 ? `${unreadMessages} ${locale === "ar" ? "جديد" : "new"}` : locale === "ar" ? "لا يوجد جديد" : "All read"}
+            </div>
+            <div className="text-xs text-amber-500 dark:text-amber-500 mt-1">
+              {locale === "ar" ? "اضغط لعرض الرسائل" : "Click to view messages"}
             </div>
           </Link>
         </div>
@@ -225,12 +247,31 @@ export default function DashboardPage() {
         {loading ? (locale === "ar" ? "جاري التحميل..." : "Loading...") : t.refresh}
       </button>
       {isAdminUser(user) && (
-        <Link
-          href="/dashboard/admin/demo"
-          className="inline-flex items-center justify-center rounded-lg border border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 px-5 py-2.5 text-sm font-medium hover:bg-purple-50 dark:hover:bg-purple-950/30 min-h-[40px]"
-        >
-          {locale === "ar" ? "تعديل الديمو" : "Edit Demo"}
-        </Link>
+        <>
+          <Link
+            href="/dashboard/admin/demo"
+            className="inline-flex items-center justify-center rounded-lg border border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 px-5 py-2.5 text-sm font-medium hover:bg-purple-50 dark:hover:bg-purple-950/30 min-h-[40px]"
+          >
+            {locale === "ar" ? "تعديل الديمو" : "Edit Demo"}
+          </Link>
+          <Link
+            href="/dashboard/admin/pages"
+            className="inline-flex items-center justify-center rounded-lg border border-teal-300 dark:border-teal-700 text-teal-600 dark:text-teal-400 px-5 py-2.5 text-sm font-medium hover:bg-teal-50 dark:hover:bg-teal-950/30 min-h-[40px]"
+          >
+            {locale === "ar" ? "الصفحات الثابتة" : "Static Pages"}
+          </Link>
+          <Link
+            href="/dashboard/admin/messages"
+            className="relative inline-flex items-center justify-center rounded-lg border border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400 px-5 py-2.5 text-sm font-medium hover:bg-amber-50 dark:hover:bg-amber-950/30 min-h-[40px]"
+          >
+            {locale === "ar" ? "الرسائل" : "Messages"}
+            {(unreadMessages ?? 0) > 0 && (
+              <span className="absolute -top-1.5 -end-1.5 bg-amber-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                {unreadMessages}
+              </span>
+            )}
+          </Link>
+        </>
       )}
       </div>
       {listError && (

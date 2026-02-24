@@ -6,7 +6,7 @@ const hasFirebase =
 /** When true: Firebase Auth (email + Google) is used. When false: local admin only. */
 export const isSupabaseEnabled = hasFirebase;
 
-const STORAGE_KEY = 'archinia_local_user';
+const STORAGE_KEY = 'archfolio_local_user';
 
 export const LOCAL_ADMIN_EMAIL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_LOCAL_ADMIN_EMAIL) || 'admin@local.dev';
