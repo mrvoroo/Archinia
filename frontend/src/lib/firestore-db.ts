@@ -521,10 +521,10 @@ export async function saveDemoPortfolio(data: PublicPortfolioData, userId: strin
 // ——— Static Pages (About / Privacy / Contact / FAQ) ———
 
 export type StaticPageBlock =
-  | { type: 'text'; content: string }
+  | { type: 'text'; content: string; contentAr?: string; contentEn?: string }
   | { type: 'image'; url: string; caption?: string }
-  | { type: 'heading'; content: string }
-  | { type: 'link'; label: string; url: string };
+  | { type: 'heading'; content: string; contentAr?: string; contentEn?: string }
+  | { type: 'link'; label: string; url: string; labelAr?: string; labelEn?: string };
 
 export type FaqItem = {
   id: string;

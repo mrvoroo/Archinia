@@ -49,10 +49,10 @@ function BlockEditor({
   }
   function addBlock(type: StaticPageBlock["type"]) {
     let block: StaticPageBlock;
-    if (type === "text") block = { type: "text", content: "" };
-    else if (type === "heading") block = { type: "heading", content: "" };
+    if (type === "text") block = { type: "text", content: "", contentAr: "", contentEn: "" };
+    else if (type === "heading") block = { type: "heading", content: "", contentAr: "", contentEn: "" };
     else if (type === "image") block = { type: "image", url: "", caption: "" };
-    else block = { type: "link", label: "", url: "" };
+    else block = { type: "link", label: "", url: "", labelAr: "", labelEn: "" };
     onChange([...blocks, block]);
   }
 
@@ -86,23 +86,54 @@ function BlockEditor({
           </div>
 
           {(block.type === "text" || block.type === "heading") && (
-            block.type === "text" ? (
-              <textarea
-                rows={4}
-                value={block.content}
-                onChange={(e) => update(i, { content: e.target.value })}
-                className={inputCls}
-                placeholder={locale === "ar" ? "أدخل النص..." : "Enter text..."}
-              />
-            ) : (
-              <input
-                type="text"
-                value={block.content}
-                onChange={(e) => update(i, { content: e.target.value })}
-                className={inputCls}
-                placeholder={locale === "ar" ? "أدخل العنوان..." : "Enter heading..."}
-              />
-            )
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">🇸🇦 عربي</p>
+                  {block.type === "text" ? (
+                    <textarea
+                      rows={4}
+                      value={(block as { contentAr?: string }).contentAr ?? block.content ?? ""}
+                      onChange={(e) => update(i, { contentAr: e.target.value } as Partial<StaticPageBlock>)}
+                      className={inputCls}
+                      placeholder="أدخل النص بالعربية..."
+                      dir="rtl"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={(block as { contentAr?: string }).contentAr ?? block.content ?? ""}
+                      onChange={(e) => update(i, { contentAr: e.target.value } as Partial<StaticPageBlock>)}
+                      className={inputCls}
+                      placeholder="أدخل العنوان بالعربية..."
+                      dir="rtl"
+                    />
+                  )}
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">🇬🇧 English</p>
+                  {block.type === "text" ? (
+                    <textarea
+                      rows={4}
+                      value={(block as { contentEn?: string }).contentEn ?? ""}
+                      onChange={(e) => update(i, { contentEn: e.target.value } as Partial<StaticPageBlock>)}
+                      className={inputCls}
+                      placeholder="Enter text in English..."
+                      dir="ltr"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={(block as { contentEn?: string }).contentEn ?? ""}
+                      onChange={(e) => update(i, { contentEn: e.target.value } as Partial<StaticPageBlock>)}
+                      className={inputCls}
+                      placeholder="Enter heading in English..."
+                      dir="ltr"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
           )}
 
           {block.type === "image" && (
@@ -134,13 +165,30 @@ function BlockEditor({
 
           {block.type === "link" && (
             <>
-              <input
-                type="text"
-                value={block.label}
-                onChange={(e) => update(i, { label: e.target.value })}
-                className={inputCls}
-                placeholder={locale === "ar" ? "نص الرابط..." : "Link label..."}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">🇸🇦 نص الرابط (عربي)</p>
+                  <input
+                    type="text"
+                    value={(block as { labelAr?: string }).labelAr ?? block.label ?? ""}
+                    onChange={(e) => update(i, { labelAr: e.target.value } as Partial<StaticPageBlock>)}
+                    className={inputCls}
+                    placeholder="نص الرابط..."
+                    dir="rtl"
+                  />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">🇬🇧 Link Label (English)</p>
+                  <input
+                    type="text"
+                    value={(block as { labelEn?: string }).labelEn ?? ""}
+                    onChange={(e) => update(i, { labelEn: e.target.value } as Partial<StaticPageBlock>)}
+                    className={inputCls}
+                    placeholder="Link label..."
+                    dir="ltr"
+                  />
+                </div>
+              </div>
               <input
                 type="url"
                 value={block.url}
@@ -180,47 +228,194 @@ const DEFAULT_CONTENT: Record<"about" | "privacy" | "contact", {
     titleAr: "من نحن",
     titleEn: "About Us",
     blocks: [
-      { type: "heading", content: "Welcome to Archfolio" },
-      { type: "text", content: "Archfolio is a professional platform built for architects, designers, and creative professionals to showcase their work, build stunning portfolios, and connect with clients worldwide.\n\nWe believe that great design deserves a great stage. Our mission is to provide architects and designers with the tools they need to present their projects beautifully — without the complexity of building a website from scratch." },
-      { type: "heading", content: "Our Mission" },
-      { type: "text", content: "We exist to bridge the gap between talented design professionals and the clients who need them. By providing a seamless portfolio-building experience, we help creatives focus on what they do best: designing remarkable spaces and experiences." },
-      { type: "heading", content: "What We Offer" },
-      { type: "text", content: "• Professional portfolio pages with your own custom URL\n• Project galleries with support for images, videos, and documents\n• Real-time messaging with potential clients\n• Bilingual support in Arabic and English\n• A growing community of design professionals" },
-      { type: "heading", content: "Our Story" },
-      { type: "text", content: "Archfolio was founded by designers, for designers. We noticed that talented architects and creatives were struggling to present their work online in a way that matched the quality of their designs. We built Archfolio to change that — making it effortless to create a portfolio that truly represents your work." },
+      {
+        type: "heading",
+        content: "مرحباً بك في Archfolio",
+        contentAr: "مرحباً بك في Archfolio",
+        contentEn: "Welcome to Archfolio",
+      },
+      {
+        type: "text",
+        content: "Archfolio منصة احترافية مصممة للمعماريين والمصممين والمبدعين، تتيح لهم عرض أعمالهم وبناء معارض بصرية متكاملة والتواصل مع العملاء حول العالم.\n\nنؤمن بأن التصميم الرائع يستحق منصة عرض استثنائية. مهمتنا هي تزويد المعماريين والمصممين بالأدوات التي يحتاجونها لتقديم مشاريعهم بأسلوب احترافي يليق بإبداعاتهم، دون الحاجة إلى الخوض في تعقيدات بناء موقع إلكتروني من الصفر.",
+        contentAr: "Archfolio منصة احترافية مصممة للمعماريين والمصممين والمبدعين، تتيح لهم عرض أعمالهم وبناء معارض بصرية متكاملة والتواصل مع العملاء حول العالم.\n\nنؤمن بأن التصميم الرائع يستحق منصة عرض استثنائية. مهمتنا هي تزويد المعماريين والمصممين بالأدوات التي يحتاجونها لتقديم مشاريعهم بأسلوب احترافي يليق بإبداعاتهم، دون الحاجة إلى الخوض في تعقيدات بناء موقع إلكتروني من الصفر.",
+        contentEn: "Archfolio is a professional platform built for architects, designers, and creative professionals to showcase their work, build stunning portfolio galleries, and connect with clients worldwide.\n\nWe believe that exceptional design deserves an exceptional stage. Our mission is to equip architects and designers with the tools they need to present their projects beautifully and professionally — without the complexity of building a website from scratch.",
+      },
+      {
+        type: "heading",
+        content: "مهمتنا",
+        contentAr: "مهمتنا",
+        contentEn: "Our Mission",
+      },
+      {
+        type: "text",
+        content: "نسعى إلى ردم الهوة بين المصممين الموهوبين والعملاء الذين يبحثون عنهم. من خلال توفير تجربة سلسة لبناء البورتفوليو، نمكّن المبدعين من التركيز على ما يجيدونه: تصميم مساحات وتجارب استثنائية تترك أثراً حقيقياً.",
+        contentAr: "نسعى إلى ردم الهوة بين المصممين الموهوبين والعملاء الذين يبحثون عنهم. من خلال توفير تجربة سلسة لبناء البورتفوليو، نمكّن المبدعين من التركيز على ما يجيدونه: تصميم مساحات وتجارب استثنائية تترك أثراً حقيقياً.",
+        contentEn: "We exist to bridge the gap between talented design professionals and the clients who are looking for them. By providing a seamless portfolio-building experience, we empower creatives to focus on what they do best — designing remarkable spaces and crafting experiences that leave a lasting impact.",
+      },
+      {
+        type: "heading",
+        content: "ما نقدمه",
+        contentAr: "ما نقدمه",
+        contentEn: "What We Offer",
+      },
+      {
+        type: "text",
+        content: "• صفحات بورتفوليو احترافية برابط URL مخصص خاص بك\n• معارض مشاريع تدعم الصور والفيديوهات والمستندات\n• نظام مراسلة فوري مع العملاء المحتملين\n• دعم كامل للغتين العربية والإنجليزية\n• مجتمع متنامٍ من المصممين والمعماريين المحترفين",
+        contentAr: "• صفحات بورتفوليو احترافية برابط URL مخصص خاص بك\n• معارض مشاريع تدعم الصور والفيديوهات والمستندات\n• نظام مراسلة فوري مع العملاء المحتملين\n• دعم كامل للغتين العربية والإنجليزية\n• مجتمع متنامٍ من المصممين والمعماريين المحترفين",
+        contentEn: "• Professional portfolio pages with your own custom URL\n• Project galleries with full support for images, videos, and documents\n• Real-time messaging with potential clients\n• Full bilingual support in Arabic and English\n• A growing community of architects and creative professionals",
+      },
+      {
+        type: "heading",
+        content: "قصتنا",
+        contentAr: "قصتنا",
+        contentEn: "Our Story",
+      },
+      {
+        type: "text",
+        content: "أسّس Archfolio مصممون يفهمون احتياجات المصممين. لاحظنا أن المعماريين والمبدعين الموهوبين يعانون في تقديم أعمالهم على الإنترنت بمستوى يعكس جودة تصاميمهم الحقيقية. بنينا Archfolio لتغيير هذا الواقع — لجعل إنشاء بورتفوليو احترافي أمراً سهلاً وبسيطاً وممتعاً.",
+        contentAr: "أسّس Archfolio مصممون يفهمون احتياجات المصممين. لاحظنا أن المعماريين والمبدعين الموهوبين يعانون في تقديم أعمالهم على الإنترنت بمستوى يعكس جودة تصاميمهم الحقيقية. بنينا Archfolio لتغيير هذا الواقع — لجعل إنشاء بورتفوليو احترافي أمراً سهلاً وبسيطاً وممتعاً.",
+        contentEn: "Archfolio was founded by designers, for designers. We recognized that talented architects and creatives were struggling to present their work online in a way that truly matched the caliber of their designs. We built Archfolio to change that — making it effortless, intuitive, and even enjoyable to create a portfolio that genuinely represents who you are and what you create.",
+      },
     ],
   },
+
   privacy: {
     titleAr: "سياسة الخصوصية",
     titleEn: "Privacy Policy",
     blocks: [
-      { type: "text", content: "Last updated: January 2025" },
-      { type: "heading", content: "Introduction" },
-      { type: "text", content: "At Archfolio, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform. Please read this policy carefully. If you disagree with its terms, please discontinue use of our site." },
-      { type: "heading", content: "Information We Collect" },
-      { type: "text", content: "We may collect information about you in a variety of ways. The information we may collect includes:\n\n• Personal Data: Personally identifiable information, such as your name, email address, and profile information that you voluntarily give us when you register or when you choose to participate in various activities on our platform.\n\n• Portfolio Content: Projects, images, descriptions, and other content you upload to your portfolio.\n\n• Usage Data: Information our servers automatically collect when you access our platform, such as your IP address, browser type, operating system, access times, and the pages you have viewed." },
-      { type: "heading", content: "How We Use Your Information" },
-      { type: "text", content: "We use the information we collect to:\n\n• Create and manage your account\n• Display your portfolio to visitors\n• Facilitate communication between you and potential clients\n• Send you platform updates and notifications\n• Improve and optimize our platform\n• Respond to your comments and support requests" },
-      { type: "heading", content: "Data Security" },
-      { type: "text", content: "We use administrative, technical, and physical security measures to protect your personal information. While we have taken reasonable steps to secure the information you provide, no security measures are perfect, and we cannot guarantee absolute security of your data." },
-      { type: "heading", content: "Third-Party Services" },
-      { type: "text", content: "Our platform may contain links to third-party websites and services. We are not responsible for the privacy practices of these third parties. We encourage you to review the privacy policies of any third-party sites you visit." },
-      { type: "heading", content: "Your Rights" },
-      { type: "text", content: "You have the right to:\n\n• Access the personal information we hold about you\n• Request correction of inaccurate data\n• Request deletion of your account and associated data\n• Opt out of marketing communications\n\nTo exercise any of these rights, please contact us through our Contact page." },
-      { type: "heading", content: "Contact Us" },
-      { type: "text", content: "If you have questions or concerns about this Privacy Policy, please reach out to us through our Contact page. We are committed to resolving any privacy concerns promptly and transparently." },
+      {
+        type: "text",
+        content: "آخر تحديث: يناير 2025",
+        contentAr: "آخر تحديث: يناير 2025",
+        contentEn: "Last updated: January 2025",
+      },
+      {
+        type: "heading",
+        content: "المقدمة",
+        contentAr: "المقدمة",
+        contentEn: "Introduction",
+      },
+      {
+        type: "text",
+        content: "في Archfolio، نأخذ خصوصيتك على محمل الجد. توضح سياسة الخصوصية هذه كيفية جمعنا للمعلومات واستخدامها والكشف عنها وحمايتها عند استخدامك لمنصتنا. يُرجى قراءة هذه السياسة بعناية. إذا كنت لا توافق على شروطها، فيُرجى التوقف عن استخدام الموقع.",
+        contentAr: "في Archfolio، نأخذ خصوصيتك على محمل الجد. توضح سياسة الخصوصية هذه كيفية جمعنا للمعلومات واستخدامها والكشف عنها وحمايتها عند استخدامك لمنصتنا. يُرجى قراءة هذه السياسة بعناية. إذا كنت لا توافق على شروطها، فيُرجى التوقف عن استخدام الموقع.",
+        contentEn: "At Archfolio, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform. Please read this policy carefully. If you do not agree with its terms, please discontinue your use of the site.",
+      },
+      {
+        type: "heading",
+        content: "المعلومات التي نجمعها",
+        contentAr: "المعلومات التي نجمعها",
+        contentEn: "Information We Collect",
+      },
+      {
+        type: "text",
+        content: "قد نجمع معلومات عنك بعدة طرق، تشمل:\n\n• البيانات الشخصية: معلومات تعريفية شخصية كاسمك وعنوان بريدك الإلكتروني وبيانات ملفك الشخصي التي تقدمها طوعاً عند التسجيل أو المشاركة في أنشطة المنصة.\n\n• محتوى البورتفوليو: المشاريع والصور والأوصاف وأي محتوى آخر ترفعه إلى بورتفوليو.\n\n• بيانات الاستخدام: معلومات تجمعها خوادمنا تلقائياً عند وصولك للمنصة، مثل عنوان IP ونوع المتصفح ونظام التشغيل وأوقات الوصول والصفحات التي اطلعت عليها.",
+        contentAr: "قد نجمع معلومات عنك بعدة طرق، تشمل:\n\n• البيانات الشخصية: معلومات تعريفية شخصية كاسمك وعنوان بريدك الإلكتروني وبيانات ملفك الشخصي التي تقدمها طوعاً عند التسجيل أو المشاركة في أنشطة المنصة.\n\n• محتوى البورتفوليو: المشاريع والصور والأوصاف وأي محتوى آخر ترفعه إلى بورتفوليو.\n\n• بيانات الاستخدام: معلومات تجمعها خوادمنا تلقائياً عند وصولك للمنصة، مثل عنوان IP ونوع المتصفح ونظام التشغيل وأوقات الوصول والصفحات التي اطلعت عليها.",
+        contentEn: "We may collect information about you in several ways. The information we collect includes:\n\n• Personal Data: Personally identifiable information — such as your name, email address, and profile details — that you voluntarily provide when registering or participating in activities on our platform.\n\n• Portfolio Content: Projects, images, descriptions, and any other content you upload to your portfolio.\n\n• Usage Data: Information automatically collected by our servers when you access the platform, such as your IP address, browser type, operating system, access times, and the pages you viewed.",
+      },
+      {
+        type: "heading",
+        content: "كيف نستخدم معلوماتك",
+        contentAr: "كيف نستخدم معلوماتك",
+        contentEn: "How We Use Your Information",
+      },
+      {
+        type: "text",
+        content: "نستخدم المعلومات التي نجمعها من أجل:\n\n• إنشاء حسابك وإدارته\n• عرض بورتفوليو للزوار\n• تيسير التواصل بينك وبين العملاء المحتملين\n• إرسال تحديثات المنصة والإشعارات ذات الصلة\n• تحسين المنصة وتطويرها باستمرار\n• الرد على استفساراتك وطلبات الدعم الفني",
+        contentAr: "نستخدم المعلومات التي نجمعها من أجل:\n\n• إنشاء حسابك وإدارته\n• عرض بورتفوليو للزوار\n• تيسير التواصل بينك وبين العملاء المحتملين\n• إرسال تحديثات المنصة والإشعارات ذات الصلة\n• تحسين المنصة وتطويرها باستمرار\n• الرد على استفساراتك وطلبات الدعم الفني",
+        contentEn: "We use the information we collect to:\n\n• Create and manage your account\n• Display your portfolio to visitors\n• Facilitate communication between you and potential clients\n• Send you platform updates and relevant notifications\n• Continuously improve and enhance our platform\n• Respond to your inquiries and technical support requests",
+      },
+      {
+        type: "heading",
+        content: "أمان البيانات",
+        contentAr: "أمان البيانات",
+        contentEn: "Data Security",
+      },
+      {
+        type: "text",
+        content: "نطبّق تدابير أمنية إدارية وتقنية ومادية لحماية بياناتك الشخصية. وعلى الرغم من أننا اتخذنا خطوات معقولة لتأمين المعلومات التي تقدمها، فلا توجد وسيلة حماية مثالية مئة بالمئة، ولا يمكننا ضمان الأمان المطلق التام.",
+        contentAr: "نطبّق تدابير أمنية إدارية وتقنية ومادية لحماية بياناتك الشخصية. وعلى الرغم من أننا اتخذنا خطوات معقولة لتأمين المعلومات التي تقدمها، فلا توجد وسيلة حماية مثالية مئة بالمئة، ولا يمكننا ضمان الأمان المطلق التام.",
+        contentEn: "We implement administrative, technical, and physical security measures to protect your personal information. While we have taken reasonable steps to secure the information you provide, no security system is impenetrable, and we cannot guarantee absolute protection of your data.",
+      },
+      {
+        type: "heading",
+        content: "خدمات الطرف الثالث",
+        contentAr: "خدمات الطرف الثالث",
+        contentEn: "Third-Party Services",
+      },
+      {
+        type: "text",
+        content: "قد تحتوي منصتنا على روابط لمواقع وخدمات تابعة لجهات خارجية. نحن غير مسؤولين عن ممارسات الخصوصية لدى هذه الجهات، وننصحك بمراجعة سياسات الخصوصية الخاصة بأي موقع خارجي تزوره.",
+        contentAr: "قد تحتوي منصتنا على روابط لمواقع وخدمات تابعة لجهات خارجية. نحن غير مسؤولين عن ممارسات الخصوصية لدى هذه الجهات، وننصحك بمراجعة سياسات الخصوصية الخاصة بأي موقع خارجي تزوره.",
+        contentEn: "Our platform may contain links to third-party websites and services. We are not responsible for the privacy practices of those third parties. We strongly encourage you to review the privacy policy of any external site you visit.",
+      },
+      {
+        type: "heading",
+        content: "حقوقك",
+        contentAr: "حقوقك",
+        contentEn: "Your Rights",
+      },
+      {
+        type: "text",
+        content: "يحق لك:\n\n• الاطلاع على البيانات الشخصية التي نحتفظ بها عنك\n• طلب تصحيح أي معلومات غير دقيقة\n• طلب حذف حسابك وجميع البيانات المرتبطة به\n• إلغاء الاشتراك في الرسائل التسويقية\n\nللتواصل معنا بشأن أي من هذه الحقوق، يُرجى التواصل عبر صفحة 'اتصل بنا'.",
+        contentAr: "يحق لك:\n\n• الاطلاع على البيانات الشخصية التي نحتفظ بها عنك\n• طلب تصحيح أي معلومات غير دقيقة\n• طلب حذف حسابك وجميع البيانات المرتبطة به\n• إلغاء الاشتراك في الرسائل التسويقية\n\nللتواصل معنا بشأن أي من هذه الحقوق، يُرجى التواصل عبر صفحة 'اتصل بنا'.",
+        contentEn: "You have the right to:\n\n• Access the personal information we hold about you\n• Request correction of any inaccurate data\n• Request deletion of your account and all associated data\n• Opt out of marketing communications\n\nTo exercise any of these rights, please reach out to us through the Contact Us page.",
+      },
+      {
+        type: "heading",
+        content: "تواصل معنا",
+        contentAr: "تواصل معنا",
+        contentEn: "Contact Us",
+      },
+      {
+        type: "text",
+        content: "إذا كانت لديك أي أسئلة أو استفسارات بشأن سياسة الخصوصية هذه، فلا تتردد في التواصل معنا عبر صفحة 'اتصل بنا'. نلتزم بمعالجة أي مخاوف تتعلق بالخصوصية بشفافية وسرعة.",
+        contentAr: "إذا كانت لديك أي أسئلة أو استفسارات بشأن سياسة الخصوصية هذه، فلا تتردد في التواصل معنا عبر صفحة 'اتصل بنا'. نلتزم بمعالجة أي مخاوف تتعلق بالخصوصية بشفافية وسرعة.",
+        contentEn: "If you have any questions or concerns about this Privacy Policy, please do not hesitate to reach out to us through the Contact Us page. We are committed to addressing all privacy-related concerns promptly and transparently.",
+      },
     ],
   },
+
   contact: {
     titleAr: "اتصل بنا",
     titleEn: "Contact Us",
     blocks: [
-      { type: "heading", content: "Get in Touch" },
-      { type: "text", content: "We'd love to hear from you. Whether you have a question about our platform, need technical support, want to share a suggestion, or simply want to say hello — our team is here to help." },
-      { type: "heading", content: "How Can We Help?" },
-      { type: "text", content: "• Platform Inquiries: Questions about features, pricing, or how Archfolio works\n• Technical Support: Issues with your account, portfolio, or any technical problems\n• Suggestions: Ideas to improve the platform — we take every suggestion seriously\n• Content Reports: If you notice inappropriate content on the platform" },
-      { type: "heading", content: "Response Time" },
-      { type: "text", content: "We typically respond to all messages within 24–48 hours on business days. For urgent technical issues, please mention 'URGENT' in your message subject and we'll prioritize your request." },
+      {
+        type: "heading",
+        content: "تواصل معنا",
+        contentAr: "تواصل معنا",
+        contentEn: "Get in Touch",
+      },
+      {
+        type: "text",
+        content: "يسعدنا سماع آرائك وتلقّي رسائلك في أي وقت. سواء كان لديك سؤال حول المنصة، أو تحتاج إلى دعم فني، أو تودّ مشاركة اقتراح، أو مجرد تريد التواصل — فريقنا هنا لمساعدتك.",
+        contentAr: "يسعدنا سماع آرائك وتلقّي رسائلك في أي وقت. سواء كان لديك سؤال حول المنصة، أو تحتاج إلى دعم فني، أو تودّ مشاركة اقتراح، أو مجرد تريد التواصل — فريقنا هنا لمساعدتك.",
+        contentEn: "We would love to hear from you at any time. Whether you have a question about our platform, need technical assistance, want to share a suggestion, or simply want to say hello — our team is always here to help.",
+      },
+      {
+        type: "heading",
+        content: "كيف يمكننا مساعدتك؟",
+        contentAr: "كيف يمكننا مساعدتك؟",
+        contentEn: "How Can We Help?",
+      },
+      {
+        type: "text",
+        content: "• استفسارات عن المنصة: أسئلة حول المميزات أو آلية عمل Archfolio\n• الدعم الفني: مشكلات في حسابك أو بورتفوليو أو أي عطل تقني\n• الاقتراحات: أفكار لتحسين المنصة — نأخذ كل اقتراح بجدية تامة\n• الإبلاغ عن محتوى: في حال لاحظت محتوى غير لائق على المنصة",
+        contentAr: "• استفسارات عن المنصة: أسئلة حول المميزات أو آلية عمل Archfolio\n• الدعم الفني: مشكلات في حسابك أو بورتفوليو أو أي عطل تقني\n• الاقتراحات: أفكار لتحسين المنصة — نأخذ كل اقتراح بجدية تامة\n• الإبلاغ عن محتوى: في حال لاحظت محتوى غير لائق على المنصة",
+        contentEn: "• Platform Inquiries: Questions about features, how things work, or anything related to Archfolio\n• Technical Support: Issues with your account, portfolio, or any technical difficulties\n• Suggestions: Ideas to improve the platform — we take every suggestion seriously\n• Content Reports: If you encounter inappropriate or violating content on the platform",
+      },
+      {
+        type: "heading",
+        content: "وقت الاستجابة",
+        contentAr: "وقت الاستجابة",
+        contentEn: "Response Time",
+      },
+      {
+        type: "text",
+        content: "نحرص على الرد على جميع الرسائل خلال 24 إلى 48 ساعة في أيام العمل. للمشكلات الفنية العاجلة، يُرجى ذكر كلمة 'عاجل' في موضوع رسالتك وسنعطي طلبك الأولوية القصوى.",
+        contentAr: "نحرص على الرد على جميع الرسائل خلال 24 إلى 48 ساعة في أيام العمل. للمشكلات الفنية العاجلة، يُرجى ذكر كلمة 'عاجل' في موضوع رسالتك وسنعطي طلبك الأولوية القصوى.",
+        contentEn: "We strive to respond to all messages within 24 to 48 hours on business days. For urgent technical issues, please include the word 'URGENT' in your message subject and we will prioritize your request accordingly.",
+      },
     ],
   },
 };
@@ -293,7 +488,15 @@ function StaticPageEditor({
     setMsg("");
     setMsgType(null);
     try {
-      await saveStaticPage(slug, { titleAr, titleEn, blocks }, userId);
+      // Sync content field with contentAr as the canonical fallback
+      const syncedBlocks = blocks.map((b) => {
+        if ((b.type === "text" || b.type === "heading") && (b as { contentAr?: string }).contentAr) {
+          return { ...b, content: (b as { contentAr?: string }).contentAr ?? b.content };
+        }
+        return b;
+      });
+      await saveStaticPage(slug, { titleAr, titleEn, blocks: syncedBlocks }, userId);
+      setBlocks(syncedBlocks);
       setMsgType("success");
       setMsg(t.pageSaved);
     } catch {
