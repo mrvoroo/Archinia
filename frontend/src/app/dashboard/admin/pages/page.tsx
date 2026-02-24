@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/auth-store";
@@ -14,9 +14,7 @@ import {
   saveFaqPage,
 } from "@/lib/supabase-db";
 import type {
-  StaticPageDoc,
   StaticPageBlock,
-  FaqPageDoc,
   FaqItem,
 } from "@/lib/firestore-db";
 import { LoadingScreen } from "@/components/LoadingScreen";

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export default function DashboardLayout({
   const locale = useLocaleStore((s) => s.locale);
   const t = useTranslations(locale);
   const router = useRouter();
-  const pathname = usePathname();
+
   const [loggingOut, setLoggingOut] = useState(false);
   const [showMsgModal, setShowMsgModal] = useState(false);
   const [unreadReplies, setUnreadReplies] = useState(0);

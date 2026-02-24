@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import type { StaticPageBlock } from "@/lib/firestore-db";
 
 type Props = {

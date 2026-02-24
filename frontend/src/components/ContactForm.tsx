@@ -69,7 +69,7 @@ export function ContactForm({ locale, onSuccess, compact = false }: Props) {
 
     try {
       // 1. حفظ في Firestore (الأساسي — لازم ينجح)
-      const msgId = await saveContactMessage({ name: name.trim(), email: email.trim(), subject, message: message.trim() });
+      const msgId = await saveContactMessage({ name: name.trim(), email: email.trim(), subject, message: message.trim(), replies: [], hasUnreadAdminReply: false, hasUnreadUserReply: false });
       addSentId(msgId);
     } catch {
       setStatus("error");
