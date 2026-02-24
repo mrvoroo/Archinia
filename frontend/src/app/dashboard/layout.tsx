@@ -42,6 +42,7 @@ export default function DashboardLayout({
     // Admin: listen to all messages, count unread (not isRead) + user replies not seen
     if (isAdminUser(user)) {
       return subscribeContactMessages((msgs) => {
+        // Count unread messages (new from users) + messages with new user replies
         const unread = msgs.filter((m) => !m.isRead || m.hasUnreadUserReply).length;
         setUnreadReplies(unread);
       });

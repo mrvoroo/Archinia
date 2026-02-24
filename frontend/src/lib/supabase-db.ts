@@ -642,6 +642,19 @@ export async function markMessageRead(messageId: string): Promise<void> {
   } catch {}
 }
 
+export async function markUserReplyRead(messageId: string): Promise<void> {
+  if (USE_FIRESTORE) return (await import("./firestore-db")).markUserReplyRead(messageId);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem('archfolio_contact_messages');
+    const list = raw ? JSON.parse(raw) : [];
+    const updated = list.map((m: import('./firestore-db').ContactMessage) =>
+      m.id === messageId ? { ...m, hasUnreadUserReply: false } : m
+    );
+    localStorage.setItem('archfolio_contact_messages', JSON.stringify(updated));
+  } catch {}
+}
+
 export async function deleteContactMessage(messageId: string): Promise<void> {
   if (USE_FIRESTORE) return (await import("./firestore-db")).deleteContactMessage(messageId);
   if (typeof window === "undefined") return;

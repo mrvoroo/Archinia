@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
@@ -9,6 +9,7 @@ import { isAdminUser } from "@/lib/supabase-auth";
 import {
   subscribeContactMessages,
   markMessageRead,
+  markUserReplyRead,
   deleteContactMessage,
   replyToContactMessage,
 } from "@/lib/supabase-db";
@@ -171,23 +172,37 @@ export default function AdminMessagesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [filter, setFilter] = useState<ContactSubject | "all">("all");
+  // Track locally-read IDs so snapshot doesn't revert the optimistic update
+  const locallyReadRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user) return;
     if (!isAdminUser(user)) { router.replace("/dashboard"); return; }
     setChecked(true);
     const unsub = subscribeContactMessages((msgs) => {
-      setMessages(msgs);
+      // Apply locally-read overrides
+      const withOverrides = msgs.map((m) =>
+        locallyReadRef.current.has(m.id) ? { ...m, isRead: true, hasUnreadUserReply: false } : m
+      );
+      setMessages(withOverrides);
       setLoading(false);
     });
     return () => unsub();
   }, [user, router]);
 
   async function handleOpen(msg: ContactMessage) {
-    setOpenId(openId === msg.id ? null : msg.id);
-    if (!msg.isRead) {
-      await markMessageRead(msg.id).catch(() => {});
-      setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, isRead: true } : m));
+    const isOpening = openId !== msg.id;
+    setOpenId(isOpening ? msg.id : null);
+    if (isOpening && (!msg.isRead || msg.hasUnreadUserReply)) {
+      // Optimistic update immediately
+      locallyReadRef.current.add(msg.id);
+      setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, isRead: true, hasUnreadUserReply: false } : m));
+      const ops: Promise<void>[] = [];
+      if (!msg.isRead) ops.push(markMessageRead(msg.id).catch(() => {}));
+      if (msg.hasUnreadUserReply) ops.push(markUserReplyRead(msg.id).catch(() => {}));
+      await Promise.all(ops);
+      // Firestore confirmed — remove from override set
+      locallyReadRef.current.delete(msg.id);
     }
   }
 

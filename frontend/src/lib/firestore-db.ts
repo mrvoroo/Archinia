@@ -719,6 +719,10 @@ export async function markMessageRead(messageId: string): Promise<void> {
   await updateDoc(doc(db(), 'contact_messages', messageId), { isRead: true });
 }
 
+export async function markUserReplyRead(messageId: string): Promise<void> {
+  await updateDoc(doc(db(), 'contact_messages', messageId), { hasUnreadUserReply: false });
+}
+
 export async function deleteContactMessage(messageId: string): Promise<void> {
   await deleteDoc(doc(db(), 'contact_messages', messageId));
 }
