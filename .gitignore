@@ -17,6 +17,9 @@ backend/dist/
 .DS_Store
 Thumbs.db
 
+# Drafts (لا يرفع على GitHub)
+MyDraft/
+
 # IDE
 .idea/
 .vscode/
