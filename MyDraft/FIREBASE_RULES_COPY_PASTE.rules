@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update, delete: if request.auth != null && request.auth.uid == userId;
+      match /training_progress/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+    match /projects/{projectId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid || resource.data.isPublished == true;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      match /images/{imageId} {
+        allow read: if get(/databases/$(database)/documents/projects/$(projectId)).data.isPublished == true
+                    || (request.auth != null && get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid);
+        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid;
+      }
+    }
+    match /demo_portfolio/{document} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    match /static_pages/{document} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == "mrvoroo@gmail.com";
+    }
+    match /contact_messages/{document} {
+      allow read: if true;
+      allow create: if true;
+      allow delete: if request.auth != null && request.auth.token.email == "mrvoroo@gmail.com";
+      allow update: if request.auth != null && (
+        request.auth.token.email == "mrvoroo@gmail.com"
+        ||
+        (
+          request.auth != null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'hasUnreadAdminReply', 'userReply'])
+        )
+      );
+    }
+  }
+}

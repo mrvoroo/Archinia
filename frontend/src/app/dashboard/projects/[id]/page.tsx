@@ -560,7 +560,7 @@ export default function EditProjectPage() {
           <label className="block text-sm font-medium mb-1">{t.projectDescription}</label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-training-id="task_category">
           <div>
             <label className="block text-sm font-medium mb-1">{locale === 'ar' ? 'نوع المشروع' : 'Project type'}</label>
             <select value={projectType} onChange={(e) => setProjectType(e.target.value)} className="w-full border rounded-lg px-3 py-2 bg-transparent">
@@ -766,7 +766,7 @@ export default function EditProjectPage() {
         </div>
       </form>
 
-      <section className="mt-10 border-t pt-8">
+      <section className="mt-10 border-t pt-8" data-training-id="task_images">
         <h2 className="text-lg font-semibold mb-3">{t.images}</h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{locale === "ar" ? "أضف روابط الصور (رابط الصورة أو رابط Google Drive)." : "Add image URLs (image link or Google Drive link)."}</p>
         <form onSubmit={handleAddImage} className="space-y-3 mb-4">
@@ -789,7 +789,7 @@ export default function EditProjectPage() {
                 </option>
               ))}
             </select>
-            <label className="flex items-center gap-2 whitespace-nowrap">
+            <label className="flex items-center gap-2 whitespace-nowrap" data-training-id="task_cover">
               <input type="checkbox" checked={imageCover} onChange={(e) => setImageCover(e.target.checked)} />
               <span className="text-sm">{t.cover}</span>
             </label>

@@ -22,6 +22,8 @@ export default function ProfilePage() {
   const [education, setEducation] = useState<EducationItem[]>([]);
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [experience, setExperience] = useState<ExperienceItem[]>([]);
+  const [templateId, setTemplateId] = useState<string>("minimal");
+  const [isPublic, setIsPublic] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -44,6 +46,8 @@ export default function ProfilePage() {
         setEducation(Array.isArray(p?.education) ? p.education : []);
         setCourses(Array.isArray(p?.courses) ? p.courses : []);
         setExperience(Array.isArray(p?.experience) ? p.experience : []);
+        setTemplateId(p?.templateId === "classic" ? "classic" : "minimal");
+        setIsPublic(p?.isPublic !== false);
       })
       .catch(() => setProfile(null))
       .finally(() => setLoading(false));
@@ -69,6 +73,8 @@ export default function ProfilePage() {
       linkedinUrl: (form.querySelector('[name="linkedinUrl"]') as HTMLInputElement)?.value || null,
       instagramUrl: (form.querySelector('[name="instagramUrl"]') as HTMLInputElement)?.value || null,
       behanceUrl: (form.querySelector('[name="behanceUrl"]') as HTMLInputElement)?.value || null,
+      templateId: templateId === "classic" ? "classic" : "minimal",
+      isPublic,
       education: education.length ? education : null,
       courses: courses.length ? courses : null,
       experience: experience.length ? experience : null,
@@ -145,7 +151,7 @@ export default function ProfilePage() {
                 {(displayProfile.firstName || displayProfile.lastName || displayProfile.fullNameEn || displayProfile.fullNameAr || user?.email)?.[0]?.toUpperCase() || "?"}
               </div>
             )}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2" data-training-id="task_avatar">
               <input type="hidden" name="avatarUrl" value={avatarUrl} />
               <input
                 type="url"
@@ -158,7 +164,7 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-        <div>
+        <div data-training-id="task_username">
           <label className="block text-sm font-medium mb-1">{t.usernamePortfolioHint}</label>
           <input
             name="username"
@@ -178,7 +184,7 @@ export default function ProfilePage() {
             <input name="lastName" defaultValue={displayProfile.lastName ?? ""} placeholder={locale === "ar" ? "مثال: محمد" : "e.g. Mohamed"} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
           </div>
         </div>
-        <div>
+        <div data-training-id="task_bio">
           <label className="block text-sm font-medium mb-1">{t.bio}</label>
           <textarea name="bio" rows={4} defaultValue={displayProfile.bio ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
         </div>
@@ -204,17 +210,44 @@ export default function ProfilePage() {
           <label className="block text-sm font-medium mb-1">{t.website}</label>
           <input name="website" type="url" defaultValue={displayProfile.website ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">{t.linkedin}</label>
-          <input name="linkedinUrl" type="url" defaultValue={displayProfile.linkedinUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+        <div data-training-id="task_social" className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">{t.linkedin}</label>
+            <input name="linkedinUrl" type="url" defaultValue={displayProfile.linkedinUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">{t.instagram}</label>
+            <input name="instagramUrl" type="url" defaultValue={displayProfile.instagramUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">{t.behance}</label>
+            <input name="behanceUrl" type="url" defaultValue={displayProfile.behanceUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">{t.instagram}</label>
-          <input name="instagramUrl" type="url" defaultValue={displayProfile.instagramUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">{t.behance}</label>
-          <input name="behanceUrl" type="url" defaultValue={displayProfile.behanceUrl ?? ""} className="w-full border rounded-lg px-3 py-2 bg-transparent" />
+
+        <div className="border-t border-black/10 dark:border-white/10 pt-6 mt-6 space-y-4">
+          <div data-training-id="task_template">
+            <h2 className="text-sm font-semibold mb-2">{locale === "ar" ? "قالب البورتفوليو" : "Portfolio template"}</h2>
+            <select
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2 bg-transparent"
+            >
+              <option value="minimal">{locale === "ar" ? "Minimal (بسيط)" : "Minimal (simple)"}</option>
+              <option value="classic">{locale === "ar" ? "Classic (تقليدي)" : "Classic (traditional)"}</option>
+            </select>
+          </div>
+          <div data-training-id="task_publish">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(e) => setIsPublic(e.target.checked)}
+                className="rounded border-stone-300 dark:border-stone-600"
+              />
+              <span className="text-sm font-medium">{locale === "ar" ? "نشر البورتفوليو للعرض العام" : "Publish portfolio (public)"}</span>
+            </label>
+          </div>
         </div>
 
         <div className="border-t border-black/10 dark:border-white/10 pt-6 mt-6">

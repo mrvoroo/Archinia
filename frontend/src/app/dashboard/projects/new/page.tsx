@@ -128,7 +128,7 @@ export default function NewProjectPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
+      <form onSubmit={handleSubmit} className="max-w-2xl space-y-4" data-training-id="task_project">
         <div className="sticky top-0 z-10 -mx-2 px-4 py-3 mb-4 rounded-lg bg-neutral-100 dark:bg-neutral-800/95 border border-neutral-200 dark:border-neutral-700 shadow-sm backdrop-blur-sm">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h1 className="text-xl font-bold">{t.addProject}</h1>

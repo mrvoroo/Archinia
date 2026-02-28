@@ -225,7 +225,7 @@ export default function DashboardPage() {
           </Link>
         </div>
       )}
-      <p className="text-gray-500 dark:text-gray-400 mb-2">
+      <p className="text-gray-500 dark:text-gray-400 mb-2" data-training-id="task_share">
         {user?.username ? (
           locale === 'ar' ? (
             <>بورتفوليوك: <a href={`/p/${user.username}`} target="_blank" rel="noopener noreferrer" className="underline">/p/{user.username}</a></>

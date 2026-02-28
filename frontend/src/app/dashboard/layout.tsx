@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
 import { useTranslations } from "@/lib/i18n";
@@ -15,6 +15,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { QuickMessageModal } from "@/components/QuickMessageModal";
 import { subscribeContactMessagesByIds, subscribeContactMessages } from "@/lib/supabase-db";
 import { isAdminUser } from "@/lib/supabase-auth";
+import { useTraining } from "@/lib/training/useTraining";
+import { TrainingWidget, TrainingSpotlight, TrainingCompleteModal, TrainingMobileBar } from "@/components/training";
+import { trainingTranslations } from "@/lib/training/training.translations";
 
 const SENT_IDS_KEY = "archfolio_sent_msg_ids";
 
@@ -36,6 +39,11 @@ export default function DashboardLayout({
   const [loggingOut, setLoggingOut] = useState(false);
   const [showMsgModal, setShowMsgModal] = useState(false);
   const [unreadReplies, setUnreadReplies] = useState(0);
+  const [showCompleteModal, setShowCompleteModal] = useState(false);
+
+  const pathname = usePathname();
+  const training = useTraining(user?.id ?? null, pathname);
+  const trainingT = trainingTranslations[locale as "ar" | "en"];
 
   const checkUnread = useCallback(() => {
     if (!user) return () => {};
@@ -68,6 +76,12 @@ export default function DashboardLayout({
     const unsub = checkUnread();
     return () => { if (typeof unsub === "function") unsub(); };
   }, [user, checkUnread]);
+
+  useEffect(() => {
+    if (training.completedCount === 11 && !training.loading) {
+      setShowCompleteModal(true);
+    }
+  }, [training.completedCount, training.loading]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -170,11 +184,53 @@ export default function DashboardLayout({
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 bg-background">
-        <PageFadeIn>{children}</PageFadeIn>
-      </main>
+      <div className="flex-1 flex max-w-6xl w-full mx-auto px-4 py-8 bg-background gap-8">
+        <main className="flex-1 min-w-0">
+          <PageFadeIn>{children}</PageFadeIn>
+        </main>
+        {/* Training sidebar — desktop only */}
+        {user && !isAdminUser(user) && (
+          <aside className="w-64 shrink-0 hidden lg:block">
+            {training.isDismissed ? (
+              <button
+                type="button"
+                onClick={() => training.setDismissed(false)}
+                className="text-sm text-teal-600 dark:text-teal-400 hover:underline"
+              >
+                {trainingT.showAgain}
+              </button>
+            ) : (
+              <div className="sticky top-4">
+                <TrainingWidget locale={locale as "ar" | "en"} training={training} />
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
+
+      {/* Training mobile bar + bottom sheet */}
+      {user && !isAdminUser(user) && (
+        <TrainingMobileBar locale={locale as "ar" | "en"} training={training} />
+      )}
 
       <SiteFooter />
+
+      {/* Training spotlight (when a task is active) */}
+      {training.activeTaskId && (
+        <TrainingSpotlight
+          locale={locale as "ar" | "en"}
+          taskId={training.activeTaskId}
+          training={training}
+        />
+      )}
+
+      {/* Training complete celebration modal */}
+      <TrainingCompleteModal
+        locale={locale as "ar" | "en"}
+        open={showCompleteModal}
+        onClose={() => setShowCompleteModal(false)}
+        portfolioUrl={user?.username ? `${typeof window !== "undefined" ? window.location.origin : ""}/p/${user.username}` : "/dashboard"}
+      />
 
       {/* Quick message modal */}
       {showMsgModal && (
