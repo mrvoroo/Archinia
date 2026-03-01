@@ -28,7 +28,7 @@ export function QuickMessageModal({ locale, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[9200] flex items-end sm:items-center justify-center p-0 sm:p-4"
       dir={isAr ? "rtl" : "ltr"}
     >
       {/* Backdrop */}
@@ -38,10 +38,10 @@ export function QuickMessageModal({ locale, onClose }: Props) {
         aria-hidden
       />
 
-      {/* Modal */}
-      <div className="relative z-10 w-full sm:max-w-lg bg-background rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90dvh] overflow-y-auto">
+      {/* Modal — above Training bar (z-[9000]) so Send button is never covered on mobile */}
+      <div className="relative z-10 w-full sm:max-w-lg bg-background rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90dvh] overflow-y-auto flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 bg-background border-b border-black/10 dark:border-white/10 px-5 py-4 flex items-center justify-between">
+        <div className="sticky top-0 shrink-0 bg-background border-b border-black/10 dark:border-white/10 px-5 py-4 flex items-center justify-between">
           <h2 className="font-bold text-lg">
             {isAr ? "إرسال رسالة" : "Send a Message"}
           </h2>
@@ -58,8 +58,8 @@ export function QuickMessageModal({ locale, onClose }: Props) {
           </button>
         </div>
 
-        {/* Form */}
-        <div className="px-5 py-5">
+        {/* Form — extra bottom padding on mobile so Send button stays in view when scrolling */}
+        <div className="px-5 py-5 pb-24 sm:pb-5 min-h-0 flex-1 overflow-y-auto">
           <ContactForm
             locale={locale}
             compact

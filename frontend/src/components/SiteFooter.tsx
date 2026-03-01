@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLocaleStore } from "@/stores/locale-store";
 
-const INSTAGRAM_URL = "https://www.instagram.com/piaaz_team?igsh=ZWQyN3Bma3Rod2sy&utm_source=qr";
+const INSTAGRAM_URL = "https://www.instagram.com/mrvoroo?igsh=MWo3dnYzdGVicnVibw%3D%3D&utm_source=qr";
 
 type Props = {
   className?: string;

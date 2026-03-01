@@ -184,7 +184,7 @@ export default function DashboardLayout({
         </div>
       </header>
 
-      <div className="flex-1 flex max-w-6xl w-full mx-auto px-4 py-8 bg-background gap-8">
+      <div className="flex-1 flex max-w-6xl w-full mx-auto px-4 py-8 pb-24 lg:pb-8 bg-background gap-8">
         <main className="flex-1 min-w-0">
           <PageFadeIn>{children}</PageFadeIn>
         </main>
@@ -213,7 +213,8 @@ export default function DashboardLayout({
         <TrainingMobileBar locale={locale as "ar" | "en"} training={training} />
       )}
 
-      <SiteFooter />
+      {/* Footer: extra bottom margin on mobile when Training bar is shown so "Designed by MrVoroo" stays visible and clickable above the bar */}
+      <SiteFooter className={user && !isAdminUser(user) ? "mb-16 lg:mb-0" : ""} />
 
       {/* Training spotlight (when a task is active) */}
       {training.activeTaskId && (
