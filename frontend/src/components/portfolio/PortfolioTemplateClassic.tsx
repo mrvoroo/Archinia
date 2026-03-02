@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLocaleStore } from "@/stores/locale-store";
 import type { ProfileDoc } from "@/lib/supabase-db";
 import { PortfolioEducationExperience } from "@/components/portfolio/PortfolioEducationExperience";
@@ -29,12 +30,18 @@ type PortfolioData = {
   }>;
 };
 
+const BIO_TRUNCATE_LEN = 160;
+
 export function PortfolioTemplateClassic({ data }: { data: PortfolioData }) {
   const locale = useLocaleStore((s) => s.locale);
+  const [bioExpanded, setBioExpanded] = useState(false);
   const first = data.profile?.firstName ?? "";
   const last = data.profile?.lastName ?? "";
   const name = [first, last].filter(Boolean).join(" ") || data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
   const location = [data.profile?.city, data.profile?.country].filter(Boolean).join(", ");
+  const bio = data.profile?.bio ?? "";
+  const bioLong = bio.length > BIO_TRUNCATE_LEN;
+  const bioShow = !bioLong ? bio : (bioExpanded ? bio : bio.slice(0, BIO_TRUNCATE_LEN) + "...");
 
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 font-serif">
@@ -44,7 +51,20 @@ export function PortfolioTemplateClassic({ data }: { data: PortfolioData }) {
             <h1 className="text-3xl sm:text-4xl tracking-tight font-medium">{name}</h1>
             {data.profile?.specialization && <p className="text-stone-600 dark:text-stone-400 mt-2 uppercase tracking-widest text-sm">{data.profile?.specialization}</p>}
             {location && <p className="text-stone-500 text-sm mt-1">{location}</p>}
-            {data.profile?.bio && <p className="mt-6 text-stone-600 dark:text-stone-400 leading-relaxed text-sm">{data.profile?.bio}</p>}
+            {bio && (
+              <>
+                <p className="mt-6 text-stone-600 dark:text-stone-400 leading-relaxed text-sm whitespace-pre-line">{bioShow}</p>
+                {bioLong && (
+                  <button
+                    type="button"
+                    onClick={() => setBioExpanded((e) => !e)}
+                    className="text-teal-600 dark:text-teal-400 text-sm font-medium mt-2 hover:underline"
+                  >
+                    {bioExpanded ? (locale === "ar" ? "اعرض أقل" : "Show less") : (locale === "ar" ? "اعرض المزيد" : "Show more")}
+                  </button>
+                )}
+              </>
+            )}
             <div className="flex justify-center gap-6 mt-6 flex-wrap">
               {data.profile?.website && <a href={data.profile?.website} target="_blank" rel="noopener noreferrer" className="text-sm underline">Website</a>}
               {data.profile?.linkedinUrl && <a href={data.profile?.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm underline">LinkedIn</a>}

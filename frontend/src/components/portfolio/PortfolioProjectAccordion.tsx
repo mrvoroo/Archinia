@@ -90,7 +90,7 @@ function ProjectDetail({ project, locale, videoPaused }: { project: Project; loc
     <div className="bg-neutral-50 dark:bg-neutral-900/50 rounded-xl p-5 sm:p-6 space-y-6">
       {project.description && (
         <div>
-          <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed">{project.description}</p>
+          <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">{project.description}</p>
         </div>
       )}
 
@@ -170,7 +170,7 @@ function ProjectDetail({ project, locale, videoPaused }: { project: Project; loc
       {project.designConcept && (
         <div>
           <h4 className="text-sm font-medium text-neutral-500 dark:text-neutral-400 mb-1">{t.designConcept}</h4>
-          <p className="text-neutral-700 dark:text-neutral-300 italic">{project.designConcept}</p>
+          <p className="text-neutral-700 dark:text-neutral-300 italic whitespace-pre-line">{project.designConcept}</p>
         </div>
       )}
 

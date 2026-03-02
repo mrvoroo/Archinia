@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLocaleStore } from "@/stores/locale-store";
 import type { ProfileDoc } from "@/lib/supabase-db";
 import { toDriveImageUrl } from "@/lib/drive-image-url";
@@ -30,12 +31,18 @@ type PortfolioData = {
   }>;
 };
 
+const BIO_TRUNCATE_LEN = 160;
+
 export function PortfolioTemplateMinimal({ data }: { data: PortfolioData }) {
   const locale = useLocaleStore((s) => s.locale);
+  const [bioExpanded, setBioExpanded] = useState(false);
   const first = data.profile?.firstName ?? "";
   const last = data.profile?.lastName ?? "";
   const name = [first, last].filter(Boolean).join(" ") || data.profile?.fullNameEn || data.profile?.fullNameAr || data.username;
   const subtitle = [data.profile?.specialization, data.profile?.university].filter(Boolean).join(" · ");
+  const bio = data.profile?.bio ?? "";
+  const bioLong = bio.length > BIO_TRUNCATE_LEN;
+  const bioShow = !bioLong ? bio : (bioExpanded ? bio : bio.slice(0, BIO_TRUNCATE_LEN) + "...");
 
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
@@ -53,7 +60,20 @@ export function PortfolioTemplateMinimal({ data }: { data: PortfolioData }) {
             <div className="min-w-0 max-w-sm">
               <h1 className="text-xl sm:text-2xl font-bold truncate">{name}</h1>
               {subtitle && <p className="text-neutral-500 text-sm mt-0.5">{subtitle}</p>}
-              {data.profile?.bio && <p className="text-neutral-600 dark:text-neutral-400 mt-1 line-clamp-2 text-sm">{data.profile?.bio}</p>}
+              {bio && (
+                <>
+                  <p className="text-neutral-600 dark:text-neutral-400 mt-1 text-sm whitespace-pre-line">{bioShow}</p>
+                  {bioLong && (
+                    <button
+                      type="button"
+                      onClick={() => setBioExpanded((e) => !e)}
+                      className="text-teal-600 dark:text-teal-400 text-sm font-medium mt-1 hover:underline"
+                    >
+                      {bioExpanded ? (locale === "ar" ? "اعرض أقل" : "Show less") : (locale === "ar" ? "اعرض المزيد" : "Show more")}
+                    </button>
+                  )}
+                </>
+              )}
               <div className="flex flex-wrap gap-2 sm:gap-3 mt-2 justify-center sm:justify-start">
                 {data.profile?.website && <a href={data.profile?.website} target="_blank" rel="noopener noreferrer" className="text-xs sm:text-sm underline">Website</a>}
                 {data.profile?.linkedinUrl && <a href={data.profile?.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-xs sm:text-sm underline">LinkedIn</a>}

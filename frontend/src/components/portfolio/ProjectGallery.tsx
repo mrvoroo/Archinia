@@ -95,10 +95,10 @@ export function ProjectGallery({
           </p>
         )}
         {description && (
-          <p className="mt-3 text-neutral-600 dark:text-neutral-300 text-sm leading-relaxed">{description}</p>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-300 text-sm leading-relaxed whitespace-pre-line">{description}</p>
         )}
         {designConcept && (
-          <p className="mt-2 text-neutral-500 dark:text-neutral-400 text-sm italic">{designConcept}</p>
+          <p className="mt-2 text-neutral-500 dark:text-neutral-400 text-sm italic whitespace-pre-line">{designConcept}</p>
         )}
 
         {rest.length > 0 && (

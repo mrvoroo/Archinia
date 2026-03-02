@@ -47,7 +47,7 @@ export function PortfolioEducationExperience({ education, courses, experience, l
                     {item.degree && <span className="text-neutral-600 dark:text-neutral-400 font-normal"> · {item.degree}</span>}
                   </p>
                   {item.year && <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">{item.year}</p>}
-                  {item.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2 leading-relaxed">{item.description}</p>}
+                  {item.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2 leading-relaxed whitespace-pre-line">{item.description}</p>}
                 </li>
               ))}
             </ul>
@@ -88,7 +88,7 @@ export function PortfolioEducationExperience({ education, courses, experience, l
                   <p className="font-semibold text-neutral-900 dark:text-neutral-100">{item.role || "—"}</p>
                   <p className="text-sm text-neutral-600 dark:text-neutral-400">{item.company || ""}</p>
                   {item.period && <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">{item.period}</p>}
-                  {item.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2 leading-relaxed">{item.description}</p>}
+                  {item.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2 leading-relaxed whitespace-pre-line">{item.description}</p>}
                 </li>
               ))}
             </ul>
