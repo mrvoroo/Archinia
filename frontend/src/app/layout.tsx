@@ -33,7 +33,6 @@ const syne = Syne({
 export const metadata: Metadata = {
   title: "Archfolio | منصة بورتفوليو المعماريين",
   description: "منصة لإنشاء معارض أعمال احترافية للمهندسين المعماريين ومهندسي التخطيط",
-  icons: { icon: "/Black Modern A letter Logo (1).png", apple: "/Black Modern A letter Logo (1).png" },
 };
 
 export default function RootLayout({

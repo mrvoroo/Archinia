@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "generate-favicon": "node scripts/generate-favicon.js"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
@@ -19,6 +20,7 @@
     "zustand": "^4.5.0"
   },
   "devDependencies": {
+    "sharp": "^0.33.5",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
